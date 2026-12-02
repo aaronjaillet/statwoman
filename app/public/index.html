@@ -162,11 +162,14 @@ html{-webkit-text-size-adjust:100%}
   .enterbar .preview:empty{display:none}
 }
 
+.updbar{padding:8px 14px;text-align:center;font-weight:700;background:#3a3200;color:#ffd400;border-bottom:1px solid #806a00}
+.verok{color:var(--go)}
 button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#fff!important}
 </style>
 </head>
 <body>
 <div class="netbar" id="netbar"></div>
+<div class="updbar" id="updbar" hidden></div>
 <div class="top">
   <div class="sc"><span class="poss" id="awayPoss"></span><span class="ab" id="awayAb">AWAY</span><span class="pt" id="awaySc">0</span></div>
   <div class="sc"><span class="poss" id="homePoss"></span><span class="ab" id="homeAb">HOME</span><span class="pt" id="homeSc">0</span></div>
@@ -275,6 +278,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       <a href="/export/game.json"><button>Save game file</button></a>
       <label style="display:inline-block"><button onclick="this.nextElementSibling.click()">Load game file</button><input type="file" id="loadFile" accept=".json" style="display:none"></label>
     </div>
+    <p class="sm" id="verLine" style="margin:12px 0 0"></p>
     <p class="mut sm" id="setupInfo"></p>
   </div>
 </div>
@@ -625,8 +629,21 @@ $('#quitBtn').onclick = async () => {
   try { await fetch('/api/quit', { method: 'POST' }); } catch {}
   document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:600 20px Inter,sans-serif;color:#cfd6e6;text-align:center;padding:20px">StatWoman has stopped. Your game is saved.<br><br><span style="font-weight:400;font-size:16px;color:#8b95ab">Close this window. Open StatWoman again to keep going.</span></div>';
 };
+function verNewer(a, b) { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
+function renderVersion() {
+  const escV = x => String(x ?? '').replace(/[<>&"']/g, '');
+  const v = D && D.version; if (!v || !v.current) return;
+  const outdated = v.latest && verNewer(v.latest, v.current);
+  const ub = $('#updbar');
+  ub.hidden = !(outdated && isHost);
+  if (outdated) ub.textContent = `StatWoman ${v.latest} is available (you have ${v.current}). Press ⏻ Quit, then open StatWoman again to update.`;
+  const vl = $('#verLine');
+  if (vl) vl.innerHTML = `<b>StatWoman ${escV(v.current)}</b> · ` + (outdated ? `<span style="color:#ffd400">${escV(v.latest)} available: Quit and reopen StatWoman to update</span>` : v.latest ? '<span class="verok">✓ Up to date</span>' : '<span class="mut">couldn\'t check for updates (no internet)</span>');
+  if (v.updatedFrom && isHost) { let shown = ''; try { shown = sessionStorage.getItem('sw-updated') || ''; } catch {} if (shown !== v.current) { toast(`Updated to StatWoman ${v.current}`); try { sessionStorage.setItem('sw-updated', v.current); } catch {} } }
+}
 function renderAll() {
   $('#quitBtn').hidden = !(D && D.launcher && isHost);
+  renderVersion();
   if (!D) return;
   const st = D.state, sb = D.scorebug;
   for (const s of ['home', 'away']) {

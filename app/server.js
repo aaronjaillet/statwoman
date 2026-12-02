@@ -30,6 +30,11 @@ function copyMissing(from, to) {
 }
 if (DATA !== ROOT) for (const f of ['settings.json', 'assets', 'excel']) copyMissing(path.join(ROOT, f), path.join(DATA, f));
 const SETTINGS_FILE = path.join(DATA, 'settings.json');
+
+// ---------------------------------------------------------------- version
+const VERSION = String((readJSON(path.join(ROOT, 'version.json'), {}) || {}).version || '');
+let latestVersion = null, updatedFrom = null;
+try { const lv = path.join(DATA, 'last_version.txt'), prev = fs.existsSync(lv) ? fs.readFileSync(lv, 'utf8').trim() : ''; if (VERSION && prev && prev !== VERSION) updatedFrom = prev; if (VERSION) fs.writeFileSync(lv, VERSION); } catch {}
 const settings = Object.assign({ port: 8787, outputDir: 'output', gamesDir: 'games' }, readJSON(SETTINGS_FILE, {}));
 const PORT = Number(process.env.PORT || settings.port);
 const OUT = path.resolve(DATA, process.env.OUTPUT_DIR || settings.outputDir);
@@ -437,7 +442,7 @@ function payload() {
     game: { id: game.id, config: game.config, teams: game.teams, plays: game.plays, ui: game.ui },
     state: R.state, team: R.team, players: R.players, log: R.log, drives: R.drives, currentDrive: R.currentDrive, scoring: R.scoring,
     featured: featuredData(), scorebug: scorebug(), leaders: leadersRow(), lastTouch: R.lastTouch, lastFeatured: R.lastFeatured,
-    outputDir: OUT, launcher: LAUNCHER, addresses: addresses(), photos: photosMap(), photoFiles: photoFilesMap(), logos: { home: logoFor('home').url, away: logoFor('away').url },
+    outputDir: OUT, launcher: LAUNCHER, version: { current: VERSION, latest: latestVersion, updatedFrom }, addresses: addresses(), photos: photosMap(), photoFiles: photoFilesMap(), logos: { home: logoFor('home').url, away: logoFor('away').url },
     teamRows: TEAM_ROWS.map(([label, f]) => ({ stat: label, home: f(R.team.home), away: f(R.team.away) })),
   };
 }
@@ -684,8 +689,17 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
+  // look for a newer StatWoman on GitHub now and every 30 minutes (the launcher installs it on the next open)
+  const checkLatest = async () => {
+    try {
+      const r = await fetch('https://raw.githubusercontent.com/aaronjaillet/statwoman/main/app/version.json', { signal: AbortSignal.timeout(5000), headers: { 'Cache-Control': 'no-cache' } });
+      if (r.ok) { const v = String((await r.json()).version || ''); if (v && v !== latestVersion) { latestVersion = v; broadcast('state', payload()); } }
+    } catch {}
+  };
+  setTimeout(checkLatest, 1500).unref(); setInterval(checkLatest, 30 * 60 * 1000).unref();
   server.listen(PORT, '0.0.0.0', () => {
     writeOutputs();
+    if (VERSION) console.log('\n  StatWoman ' + VERSION + (updatedFrom ? ' (updated from ' + updatedFrom + ')' : ''));
     console.log('\n  StatWoman is running.');
     const lan = addresses().filter(a => !/localhost/.test(a));
     console.log(`   On this computer:  ${addresses()[0]}/   (press Share for QR codes)`);
