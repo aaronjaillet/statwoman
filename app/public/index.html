@@ -128,6 +128,40 @@ html{-webkit-text-size-adjust:100%}
 .share-card .qr svg{display:block;width:200px;height:200px}
 .share-card code{display:block;word-break:break-all;font-size:15px;color:var(--acc);margin-top:4px}
 
+/* ---------- phone */
+.morebtn{display:none}
+@media (max-width:600px), (max-height:500px) and (pointer:coarse){
+  .top{gap:6px 10px;padding:6px 10px}
+  .top .sc{font-size:20px;gap:6px}
+  .top .sc .ab{font-size:14px;padding:2px 6px}
+  .top .sc .pt{min-width:26px}
+  .top .sit{font-size:15px}
+  .top .tos{font-size:11px}
+  .top button{padding:8px 10px;font-size:14px;min-height:40px}
+  .top .grow{flex-basis:100%;height:0}
+  a[href="/announcer"],#shareBtn{display:none}
+  .wrap{padding:8px;gap:10px}
+  .wrap > div{display:contents!important}
+  .card{padding:12px}
+  #entryCard{order:1}#clockCard{order:2}#reqCard{order:3}#logCard{order:4}#statsCard{order:5;margin-top:0!important}#onairCard{order:6}
+  .types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .types button{padding:11px 2px;font-size:15px;min-height:46px}
+  .types button.rare{display:none}
+  .types.more button.rare{display:block}
+  .types .morebtn{display:block;color:var(--acc)}
+  .types .linkb{display:none}
+  .enterbar{margin:10px -12px -12px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+  .enter{min-height:56px;font-size:20px}
+  .pad button{min-width:46px}
+}
+@media (max-height:500px) and (pointer:coarse){
+  .top{position:static}
+  .top .grow{flex-basis:auto;height:auto}
+  .types{grid-template-columns:repeat(5,1fr)}
+  .enter{min-height:46px;font-size:18px}
+  .enterbar .preview:empty{display:none}
+}
+
 button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#fff!important}
 </style>
 </head>
@@ -163,14 +197,14 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       </div>
     </div>
 
-    <div class="card" style="margin-top:12px">
+    <div class="card" id="statsCard" style="margin-top:12px">
       <div class="tabs" id="statTabs"></div>
       <div class="tblwrap" id="statBody"></div>
     </div>
   </div>
 
   <div style="display:flex;flex-direction:column;gap:12px">
-    <div class="card">
+    <div class="card" id="clockCard">
       <h3>Clock <span class="mut" style="text-transform:none;letter-spacing:0">(optional — saved with the next play)</span></h3>
       <div class="row"><input id="clock" inputmode="numeric" placeholder="mmss e.g. 1119" style="flex:1;font-size:20px;text-align:center"><span class="mut sm" id="clockNow"></span></div>
     </div>
@@ -180,7 +214,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       <div id="reqs"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="onairCard">
       <h3>On-air graphic → featured.csv</h3>
       <div class="fprev" id="fprev"></div>
       <div class="seg" style="margin-bottom:6px" id="fteam"></div>
@@ -204,7 +238,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="logCard">
       <h3>Recent plays <span class="mut" style="text-transform:none;letter-spacing:0">— tap to edit</span></h3>
       <div class="log" id="log"></div>
     </div>
@@ -251,6 +285,7 @@ const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else if (k === 'html') e.innerHTML = attrs[k]; else e.setAttribute(k, attrs[k]); } kids.flat().forEach(c => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
 const other = t => t === 'home' ? 'away' : 'home';
 const PENALTIES = ['False start','Holding','Offside','Encroachment','Delay of game','Pass interference','Face mask','Personal foul','Unsportsmanlike conduct','Illegal block','Illegal formation','Illegal motion','Illegal procedure','Illegal shift','Illegal use of hands','Ineligible downfield','Intentional grounding','Roughing the passer','Roughing the kicker','Clipping','Chop block','Illegal participation','12 men on the field','Kick catch interference','Illegal forward pass','Substitution infraction','Sideline interference','Targeting'];
+let showMoreTypes = false;
 const TYPES = [
   ['run','Run','R'],['pass','Pass','P'],['punt','Punt','U'],['kickoff','Kickoff','K'],['fg','Field goal','F'],['pat','PAT','X'],['two','2-pt','2'],
   ['penalty','Penalty','N'],['timeout','Timeout','T'],['endq','End quarter',''],['spot','Spot ball',''],['kickset','Set kickoff',''],['adjust','Score fix',''],['note','Note','']
@@ -606,7 +641,11 @@ function renderAll() {
   // play types with suggestions
   const tw = $('#types'); tw.innerHTML = '';
   const sug = st.phase === 'kickoff' ? ['kickoff'] : st.phase === 'pat' ? ['pat', 'two'] : st.down === 4 ? ['punt', 'fg', 'run', 'pass'] : ['run', 'pass'];
-  TYPES.forEach(([k, l, key]) => tw.append(el('button', { 'data-t': k, class: (F.type === k ? 'on ' : '') + (sug.includes(k) ? 'sug' : ''), onclick: () => pickType(k) }, l, key ? el('span', { class: 'kbd' }, key) : null)));
+  // on a phone the everyday plays show first; the rest sit behind "More"
+  const RARE = ['two', 'endq', 'spot', 'kickset', 'adjust', 'note'];
+  tw.classList.toggle('more', !!showMoreTypes);
+  TYPES.forEach(([k, l, key]) => tw.append(el('button', { 'data-t': k, class: (F.type === k ? 'on ' : '') + (sug.includes(k) ? 'sug ' : '') + (RARE.includes(k) && F.type !== k && !sug.includes(k) ? 'rare' : ''), onclick: () => pickType(k) }, l, key ? el('span', { class: 'kbd' }, key) : null)));
+  tw.append(el('button', { class: 'morebtn', onclick: () => { showMoreTypes = !showMoreTypes; renderAll(); } }, showMoreTypes ? 'Fewer ▴' : 'More ▾'));
   tw.append(el('button', { class: 'linkb', style: 'margin-left:auto', title: 'Always show tacklers, broken-up-by, hurries and fumble pickers', onclick: () => { remember('showOpt', !mem.showOpt); renderAll(); } }, mem.showOpt ? '☑ Always show details' : '☐ Always show details'));
   if (!F.type && !editId) { /* auto-suggest the obvious play */ if (st.phase === 'kickoff') pickType('kickoff'); else if (st.phase === 'pat') pickType('pat'); }
   renderForm();
