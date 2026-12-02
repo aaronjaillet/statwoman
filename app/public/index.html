@@ -356,6 +356,26 @@ function kickedTo(K, Rv) {
     el('div', { class: 'row endat' }, el('span', { class: 'mut sm' }, 'Or another spot:'), sideSel, yl, el('button', { onclick: go }, 'Set')),
     !isNaN(dist) && F.dist !== '' ? el('div', { class: 'mut sm', style: 'margin-top:4px' }, `Kick distance: ${dist} yds`) : null);
 }
+// Kickoff return: pick where the return ended; the return yards are worked out from where it was fielded
+function returnedTo(K, Rv) {
+  const ks = startPos().ks, land = Math.min(100, ks + (Number(F.dist) || 0));
+  const start = 100 - land;                                  // where the returner caught it, in the returning team's frame
+  const toRet = (side, y) => Math.round((side === 'rec' ? y : 100 - y) - start);
+  const ret = F.ret === '' || F.ret == null ? null : Number(F.ret), end = ret == null ? null : start + ret;
+  const now = end == null ? '—' : end >= 100 ? 'TOUCHDOWN' : end === 50 ? '50' : end < 50 ? `${ab(Rv)} ${Math.round(end)}` : `${ab(K)} ${Math.round(100 - end)}`;
+  const btn = (label, r, cls = '') => el('button', { class: (ret === r ? 'on ' : '') + cls, onclick: () => setF('ret', r) }, label);
+  const recLines = [10, 15, 20, 25, 30, 35, 40, 45].filter(y => y >= Math.floor(start)), kickLines = [45, 40, 35, 30, 20];
+  const sideSel = el('select', {}, el('option', { value: 'rec' }, `${ab(Rv)} side`), el('option', { value: 'kick' }, `${ab(K)} side`));
+  const yl = el('input', { inputmode: 'numeric', placeholder: 'yd line', style: 'width:76px' });
+  const go = () => { const v = yl.value.trim(), y = Number(v); if (v === '' || isNaN(y) || y < 0 || y > 50) { toast('Enter a yard line from 0 to 50'); return; } setF('ret', toRet(sideSel.value, y)); };
+  yl.onkeydown = e => { if (e.key === 'Enter') go(); };
+  return sec(`Returned to (where the returner was down or went out)`,
+    el('div', { class: 'pad' }, el('div', { class: 'val', style: 'min-width:120px;font-size:22px' }, now),
+      ...recLines.map(y => btn(`${ab(Rv)} ${y}`, toRet('rec', y))), btn('50', toRet('rec', 50)),
+      ...kickLines.map(y => btn(`${ab(K)} ${y}`, toRet('kick', y))), btn('🏈 TOUCHDOWN', Math.round(100 - start), 'tdbtn')),
+    el('div', { class: 'row endat' }, el('span', { class: 'mut sm' }, 'Or another spot:'), sideSel, yl, el('button', { onclick: go }, 'Set')),
+    ret != null ? el('div', { class: 'mut sm', style: 'margin-top:4px' }, `Return: ${ret} yds (fielded at the ${start <= 0 ? 'goal line / end zone' : (start < 50 ? ab(Rv) + ' ' + Math.round(start) : start === 50 ? '50' : ab(K) + ' ' + Math.round(100 - start))})`) : null);
+}
 function sec(label, ...kids) { return el('div', { class: 'sec' }, el('div', { class: 'lab' }, label), ...kids); }
 
 function seg(key, opts) {
@@ -553,7 +573,7 @@ function renderForm() {
     const K = c.kicker, Rv = other(K);
     add(picker('p1', K, 'Kicker', 'kick'), kickedTo(K, Rv),
       sec('Result', seg('result', [['returned', 'Returned'], ['touchback', 'Touchback'], ['fair', 'Fair catch'], ['oob', 'Out of bounds'], ['onside', 'Onside – kicking team recovers']])));
-    if (F.result === 'returned') add(picker('p2', Rv, 'Returner', 'ret'), pad('ret', 'Return yards', [0, 10, 15, 18, 20, 22, 25, 30, 40], { td: () => Math.round(Math.min(100, startPos().ks + Number(getF('dist') || 0))) }), tacklers(K, 'tk', 'Tackled by (kick team)'));
+    if (F.result === 'returned') add(picker('p2', Rv, 'Returner', 'ret'), returnedTo(K, Rv), tacklers(K, 'tk', 'Tackled by (kick team)'));
     if (F.result === 'onside') add(picker('p2', K, 'Recovered by', 'cover'));
   } else if (t === 'fg') {
     add(picker('p1', off, 'Kicker', 'kick'), pad('dist', 'Distance', [20, 25, 30, 35, 40, 45, 50]), sec('Result', seg('result', [['good', 'Good'], ['nogood', 'No good'], ['blocked', 'Blocked']])));
