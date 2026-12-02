@@ -390,7 +390,7 @@ function replay(game) {
         const land = s.kickSpot + dist;
         const kk = P(K, p.p1);
         kk.kick.ko++; kk.kick.koyds += dist;
-        desc = `${nm(K, p.p1)} kickoff ${dist} yds`;
+        desc = `${nm(K, p.p1)} kickoff ${dist} yds ${land >= 100 ? 'into the end zone' : 'to the ' + spotText(R, 100 - land)}`;
         if (r === 'onside') {
           desc += `, onside kick recovered by ${abbr(K)}${has(p.p2) ? ' ' + nm(K, p.p2) : ''}.`;
           newPoss(K, land);

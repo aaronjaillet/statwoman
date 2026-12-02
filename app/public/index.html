@@ -340,6 +340,22 @@ function lastName(n) { const p = (n || '').trim().split(/\s+/); return p[p.lengt
 function setF(k, v) { const path = k.split('.'); let o = F; while (path.length > 1) { const p = path.shift(); o[p] = o[p] || {}; o = o[p]; } o[path[0]] = v; renderForm(); }
 function getF(k) { return k.split('.').reduce((o, p) => (o || {})[p], F); }
 
+// Kickoff: pick where the ball was kicked to (fielded, or went out); the kick distance is worked out from the kickoff spot
+function kickedTo(K, Rv) {
+  const ks = startPos().ks, dist = Number(F.dist), land = ks + (isNaN(dist) ? 0 : dist);
+  const toDist = (side, y) => Math.round(side === 'rec' ? 100 - y - ks : y - ks);
+  const now = F.dist === '' || F.dist == null ? '—' : land >= 100 ? 'End zone' : land === 50 ? '50' : land > 50 ? `${ab(Rv)} ${Math.round(100 - land)}` : `${ab(K)} ${Math.round(land)}`;
+  const btn = (label, d) => el('button', { class: Number(F.dist) === d ? 'on' : '', onclick: () => setF('dist', d) }, label);
+  const sideSel = el('select', {}, el('option', { value: 'rec' }, `${ab(Rv)} side`), el('option', { value: 'kick' }, `${ab(K)} side`));
+  const yl = el('input', { inputmode: 'numeric', placeholder: 'yd line', style: 'width:76px' });
+  const go = () => { const v = yl.value.trim(), y = Number(v); if (v === '' || isNaN(y) || y < 0 || y > 50) { toast('Enter a yard line from 0 to 50'); return; } setF('dist', toDist(sideSel.value, y)); };
+  yl.onkeydown = e => { if (e.key === 'Enter') go(); };
+  return sec(`Kicked to (where it was fielded or went out of bounds) · ${ab(K)} kicking from the ${ab(K)} ${ks}`,
+    el('div', { class: 'pad' }, el('div', { class: 'val', style: 'min-width:120px;font-size:22px' }, now),
+      btn('End zone', 100 - ks), ...[5, 10, 15, 20, 25, 30, 35, 40].map(y => btn(`${ab(Rv)} ${y}`, toDist('rec', y)))),
+    el('div', { class: 'row endat' }, el('span', { class: 'mut sm' }, 'Or another spot:'), sideSel, yl, el('button', { onclick: go }, 'Set')),
+    !isNaN(dist) && F.dist !== '' ? el('div', { class: 'mut sm', style: 'margin-top:4px' }, `Kick distance: ${dist} yds`) : null);
+}
 function sec(label, ...kids) { return el('div', { class: 'sec' }, el('div', { class: 'lab' }, label), ...kids); }
 
 function seg(key, opts) {
@@ -535,7 +551,7 @@ function renderForm() {
     if (F.result === 'blocked') add(picker('blk', def, 'Blocked by', 'def'), pad('ret', 'Return yards after block', [0, 5, 10]));
   } else if (t === 'kickoff') {
     const K = c.kicker, Rv = other(K);
-    add(picker('p1', K, 'Kicker', 'kick'), pad('dist', 'Kick distance', [10, 15, 40, 45, 50, 55, 58, 60, 65]),
+    add(picker('p1', K, 'Kicker', 'kick'), kickedTo(K, Rv),
       sec('Result', seg('result', [['returned', 'Returned'], ['touchback', 'Touchback'], ['fair', 'Fair catch'], ['oob', 'Out of bounds'], ['onside', 'Onside – kicking team recovers']])));
     if (F.result === 'returned') add(picker('p2', Rv, 'Returner', 'ret'), pad('ret', 'Return yards', [0, 10, 15, 18, 20, 22, 25, 30, 40], { td: () => Math.round(Math.min(100, startPos().ks + Number(getF('dist') || 0))) }), tacklers(K, 'tk', 'Tackled by (kick team)'));
     if (F.result === 'onside') add(picker('p2', K, 'Recovered by', 'cover'));
