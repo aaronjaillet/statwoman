@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>StatWoman — Entry</title>
+<link rel="manifest" href="/entry.webmanifest">
+<link rel="apple-touch-icon" href="/icons/entry-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="StatWoman">
+<meta name="theme-color" content="#0f1420">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23ffcc33'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f1420;--panel:#171e2e;--panel2:#1f2840;--line:#2c3854;--ink:#e9eef8;--mute:#93a0bb;--acc:#ffcc33;--go:#2fbf71;--bad:#e5484d;--blue:#3b82f6;--home:#c8102e;--away:#1d3c78}
+*{box-sizing:border-box}a{color:inherit;text-decoration:none}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 12px;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+button.sug{border-color:var(--acc);box-shadow:0 0 0 2px rgba(255,204,51,.35) inset}
+input,select,textarea{font:inherit;color:var(--ink);background:#0b0f19;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+textarea{width:100%;-webkit-user-select:text;user-select:text}
+.top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#0a0e17;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.sc{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px}
+.sc .ab{padding:3px 8px;border-radius:6px;font-size:16px}
+.sc .pt{min-width:34px;text-align:center}
+.sc .poss{color:var(--acc);font-size:14px;width:12px}
+.sit{font-weight:700;color:var(--acc);font-size:18px}
+.mut{color:var(--mute)}.sm{font-size:12px}
+.tos{font-size:13px;color:var(--mute)}
+.grow{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--bad);display:inline-block}
+.dot.ok{background:var(--go)}
+.flag{background:#3a3200;border-color:#806a00}.flag.on{background:#ffd400;color:#111}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px;max-width:1500px;margin:0 auto}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h3{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types button{font-weight:700;padding:12px 14px}
+.sec{margin-top:12px}
+.sec>.lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.chips,.seg{display:flex;flex-wrap:wrap;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;max-height:240px;overflow:auto;padding-right:4px}
+.grid button{padding:6px 2px;line-height:1.05;border-radius:8px}
+.grid button b{display:block;font-size:17px}
+.grid button i{display:block;font-style:normal;font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid button.on i{color:#333}
+.chip{padding:7px 10px;border-radius:999px}
+.prow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.pbig{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:260px}
+.pbtn{min-width:92px;padding:8px 10px;border-radius:12px;line-height:1.05;text-align:center}
+.pbtn b{display:block;font-size:26px}
+.pbtn i{display:block;font-style:normal;font-size:12px;color:var(--mute);max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn.on i{color:#333}
+.npad{display:grid;grid-template-columns:repeat(4,46px);gap:5px;background:#0b0f19;border:1px solid var(--line);border-radius:12px;padding:6px}
+.npad button{padding:8px 0;font-weight:700;font-size:16px}
+.npad .ok{background:#1f4d34;border-color:#2b6a48}
+.nbuf{grid-column:1/-1;text-align:center;font-weight:800;font-size:18px;color:var(--acc);padding:2px 0}
+.which{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;padding:8px;border:1px solid var(--acc);border-radius:12px;background:#2a2410}
+.which>span{font-weight:700;color:var(--acc);margin-right:4px}
+.which .pbtn b{font-size:17px}
+.linkb{background:none;border:none;color:#7fb2ff;padding:2px 4px;font-size:12px;text-transform:none;letter-spacing:0}
+.chip i{font-style:normal;color:var(--mute);font-size:12px;margin-left:4px}
+.chip.on i{color:#333}
+.pad{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pad .val{min-width:84px;text-align:center;font-size:26px;font-weight:800;background:#0b0f19;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.pad button{min-width:46px}
+.preview{margin-top:12px;padding:10px 12px;border-radius:10px;background:#0b0f19;border:1px dashed var(--line);color:var(--acc);font-weight:600;min-height:20px}
+.enter{width:100%;margin-top:12px;padding:16px;font-size:20px;font-weight:800;background:var(--go);border-color:var(--go);color:#062b16;border-radius:12px}
+.enter:disabled{background:#33405d;border-color:#33405d;color:#8090ad}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.log{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.log .it{padding:7px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.log .it:hover{border-color:var(--line);background:var(--panel2)}
+.log .it.sel{border-color:var(--acc)}
+.log .it .m{font-size:11px;color:var(--mute)}
+.log .it.score{background:#16301f}
+.fbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fbtns button{padding:9px 6px;font-size:13px}
+.fprev{background:#0b0f19;border-radius:10px;padding:10px;margin-bottom:8px;border-left:5px solid var(--acc)}
+.fprev .t{font-weight:800}.fprev .h{font-size:11px;color:var(--acc);letter-spacing:.08em}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.tabs button{padding:6px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;font-size:11px;text-transform:uppercase}
+.tblwrap{max-height:420px;overflow:auto}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:30px 10px}
+.modal.show{display:flex}
+.modal .card{width:min(980px,100%)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);margin-bottom:8px}
+.editing{outline:2px solid var(--acc);outline-offset:4px;border-radius:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90vw}
+.kbd{font-size:10px;color:var(--mute);margin-left:4px}
+.tdbtn{background:linear-gradient(180deg,#ffd54a,#e8a800)!important;color:#1a1300!important;font-weight:800!important;border-color:#ffd54a!important}.tdbtn.on{outline:3px solid #fff}.endat{margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap}
+/* ---------- enter bar stays on screen */
+.enterbar{position:sticky;bottom:0;z-index:5;margin:10px -14px -14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -10px 18px rgba(0,0,0,.35);border-radius:0 0 14px 14px}
+.enterbar .row{margin-top:6px}
+.enterbar .enter{margin-top:0}
+/* ---------- iPad / touch screens */
+html{-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+@media (hover:none) and (pointer:coarse){
+  body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .top{padding-top:calc(10px + env(safe-area-inset-top))}
+  .kbd{display:none}
+  a[href="/gfx"],a[href="/deck"]{display:none}
+  button{min-height:46px;-webkit-user-select:none;user-select:none}
+  .types button{padding:13px 16px;font-size:17px}
+  .pad button{min-width:54px;font-size:17px}
+  .npad button{padding:13px 0;font-size:20px}
+  input,select,textarea{font-size:16px!important}
+  .enter{min-height:64px;font-size:22px}
+}
+/* ---------- connection + offline queue */
+.netbar{display:none;position:sticky;top:0;z-index:20;padding:8px 14px;text-align:center;font-weight:700;background:#b3121b;color:#fff}
+.netbar.show{display:block}
+.netbar.wait{background:#8a6500}
+/* ---------- share modal */
+.share-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.share-card{background:#0d1220;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.share-card h3{margin:0 0 4px}
+.share-card .qr{background:#fff;border-radius:10px;padding:10px;display:inline-block;margin:10px 0}
+.share-card .qr svg{display:block;width:200px;height:200px}
+.share-card code{display:block;word-break:break-all;font-size:15px;color:var(--acc);margin-top:4px}
+
+</style>
+</head>
+<body>
+<div class="netbar" id="netbar"></div>
+<div class="top">
+  <div class="sc"><span class="poss" id="awayPoss"></span><span class="ab" id="awayAb">AWAY</span><span class="pt" id="awaySc">0</span></div>
+  <div class="sc"><span class="poss" id="homePoss"></span><span class="ab" id="homeAb">HOME</span><span class="pt" id="homeSc">0</span></div>
+  <div><div class="sit" id="sit">—</div><div class="tos" id="tos"></div></div>
+  <div class="grow"></div>
+  <button class="flag" id="flagBtn" title="Shows FLAG on the scorebug">🚩 Flag</button>
+  <button id="undoBtn">↶ Undo</button>
+  <a href="/announcer" target="_blank"><button>🎙 Booth screen</button></a>
+  <a href="/gfx" target="_blank"><button>📺 Graphics</button></a>
+  <a href="/deck" target="_blank"><button>Stream Deck / NewBlue</button></a>
+  <button id="shareBtn" title="Links and QR codes for the iPad and the announcers">📲 Share</button>
+  <button id="setupBtn">⚙ Setup</button>
+  <button id="quitBtn" hidden title="Stop StatWoman on this computer (the iPads and booth disconnect)">⏻ Quit</button>
+  <span class="dot" id="conn" title="Connection"></span>
+</div>
+
+<div class="wrap">
+  <div>
+    <div class="card" id="entryCard">
+      <div class="types" id="types"></div>
+      <div id="form"></div>
+      <div class="enterbar">
+      <div class="preview" id="preview"></div>
+      <div class="row">
+        <button class="enter" id="enterBtn" disabled style="flex:1">ENTER PLAY</button>
+        <button id="cancelEdit" style="display:none;padding:16px">Cancel edit</button>
+      </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="tabs" id="statTabs"></div>
+      <div class="tblwrap" id="statBody"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="card">
+      <h3>Clock <span class="mut" style="text-transform:none;letter-spacing:0">(optional — saved with the next play)</span></h3>
+      <div class="row"><input id="clock" inputmode="numeric" placeholder="mmss e.g. 1119" style="flex:1;font-size:20px;text-align:center"><span class="mut sm" id="clockNow"></span></div>
+    </div>
+
+    <div class="card" id="reqCard" style="display:none;border-color:var(--acc)">
+      <h3 style="color:var(--acc)">Booth requests</h3>
+      <div id="reqs"></div>
+    </div>
+
+    <div class="card">
+      <h3>On-air graphic → featured.csv</h3>
+      <div class="fprev" id="fprev"></div>
+      <div class="seg" style="margin-bottom:6px" id="fteam"></div>
+      <div class="fbtns">
+        <button data-f="feature/last">Last play's player</button>
+        <button data-f="feature/carrier">Last ball carrier</button>
+        <button data-f="feature/qb">QB line</button>
+        <button data-f="feature/rusher">Top rusher</button>
+        <button data-f="feature/receiver">Top receiver</button>
+        <button data-f="feature/tackler">Top tackler</button>
+        <button data-f="feature/drive">Drive summary</button>
+        <button data-f="feature/team">Team stats</button>
+        <button data-f="feature/next">Next in rotation ▶</button>
+        <button data-f="feature/clear">Clear lower third</button>
+      </div>
+      <h3 style="margin-top:12px">Full-screen board</h3>
+      <div class="fbtns" id="boards">
+        <button data-b="team">Team stats</button><button data-b="leaders">Game leaders</button>
+        <button data-b="scoring">Scoring summary</button><button data-b="drive">Drive</button>
+        <button data-b="matchup">Matchup</button><button data-b="off">Board off</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Recent plays <span class="mut" style="text-transform:none;letter-spacing:0">— tap to edit</span></h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="share">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Share StatWoman</h2><button id="shareClose">Close</button></div>
+    <p class="mut" style="margin:8px 0 14px">Each device must be on the same Wi-Fi as the broadcast computer. Scan a code with the iPad camera, or type the address into Safari. To make it an app on the iPad: tap Safari's Share button, then <b>Add to Home Screen</b>.</p>
+    <div class="share-grid" id="shareGrid"></div>
+    <p class="mut sm" id="shareMore" style="margin-top:12px"></p>
+  </div>
+</div>
+<div class="modal" id="setup">
+  <div class="card">
+    <div class="row"><h3 class="grow" style="margin:0">Game setup</h3><button id="closeSetup">Close</button></div>
+    <div class="two" style="margin-top:10px">
+      <div id="setHome"></div>
+      <div id="setAway"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="f">Quarter length (min)<input id="cfgQ" type="number" style="width:90px"></label>
+      <label class="f">Opening kickoff by<select id="cfgKick"><option value="home">Home</option><option value="away">Away</option></select></label>
+      <label class="f">Your team (CoachStats export)<select id="cfgOurs"><option value="home">Home</option><option value="away">Away</option></select></label>
+      <label class="f">Sacks count as<select id="cfgSack"><option value="1">Rushing (NFHS/NCAA)</option><option value="0">Passing (NFL)</option></select></label>
+    </div>
+    <div class="row">
+      <button id="saveSetup" class="on">Save setup</button>
+      <button id="newGame">Start new game (archives this one)</button>
+      <span class="grow"></span>
+      <a href="/export/boxscore.txt" target="_blank"><button>Box score</button></a>
+      <a href="/export/coachstats.csv"><button>CoachStats CSV</button></a>
+      <a href="/export/game.json"><button>Save game file</button></a>
+      <label style="display:inline-block"><button onclick="this.nextElementSibling.click()">Load game file</button><input type="file" id="loadFile" accept=".json" style="display:none"></label>
+    </div>
+    <p class="mut sm" id="setupInfo"></p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else if (k === 'html') e.innerHTML = attrs[k]; else e.setAttribute(k, attrs[k]); } kids.flat().forEach(c => c != null && e.append(c.nodeType ? c : document.createTextNode(c))); return e; };
+const other = t => t === 'home' ? 'away' : 'home';
+const PENALTIES = ['False start','Holding','Offside','Encroachment','Delay of game','Pass interference','Face mask','Personal foul','Unsportsmanlike conduct','Illegal block','Illegal formation','Illegal motion','Illegal procedure','Illegal shift','Illegal use of hands','Ineligible downfield','Intentional grounding','Roughing the passer','Roughing the kicker','Clipping','Chop block','Illegal participation','12 men on the field','Kick catch interference','Illegal forward pass','Substitution infraction','Sideline interference','Targeting'];
+const TYPES = [
+  ['run','Run','R'],['pass','Pass','P'],['punt','Punt','U'],['kickoff','Kickoff','K'],['fg','Field goal','F'],['pat','PAT','X'],['two','2-pt','2'],
+  ['penalty','Penalty','N'],['timeout','Timeout','T'],['endq','End quarter',''],['spot','Spot ball',''],['kickset','Set kickoff',''],['adjust','Score fix',''],['note','Note','']
+];
+let D = null;           // latest server payload
+let F = { type: null }; // form
+let editId = null;
+let fTeam = 'offense';
+let statTab = 'team';
+const mem = JSON.parse(localStorage.getItem('statdeck_mem') || '{}');
+const remember = (k, v) => { mem[k] = v; localStorage.setItem('statdeck_mem', JSON.stringify(mem)); };
+
+function toast(t) { const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 2200); }
+async function api(path, method = 'GET', body) { const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const ct = r.headers.get('content-type') || ''; return ct.includes('json') ? r.json() : r.text(); }
+
+// ---------- live connection
+function connect() {
+  const es = new EventSource('/events');
+  es.addEventListener('state', e => { D = JSON.parse(e.data); online = true; $('#conn').classList.add('ok'); renderAll(); netStatus(); if (outbox.length) flushOutbox(); });
+  es.addEventListener('mode', e => { const m = JSON.parse(e.data).mode; if (TYPES.some(t => t[0] === m)) { pickType(m); toast('Stream Deck: ' + m); } });
+  es.onerror = () => { if (!$('#conn')) { es.close(); return; } online = false; $('#conn').classList.remove('ok'); netStatus(); };
+}
+
+// ---------- context helpers
+const T = s => D.game.teams[s];
+const ab = s => (T(s).abbr || s).toUpperCase();
+function startPos() {
+  // offense-frame spot (0-100) and kickoff spot at the start of the play being entered or edited
+  if (editId) { const l = D.log.find(x => x.id === editId); if (l && l.o0 != null) return { o: l.o0, ks: l.ks0 != null ? l.ks0 : 40 }; }
+  return { o: D.state.o, ks: D.state.kickSpot != null ? D.state.kickSpot : 40 };
+}
+function ctx() {
+  // sides for the play being entered (or edited)
+  const st = D.state;
+  if (editId) { const l = D.log.find(x => x.id === editId); if (l) return { off: l.off, def: other(l.off), kicker: l.off }; }
+  const kicker = st.phase === 'kickoff' ? st.kicker : st.poss;
+  return { off: st.poss, def: other(st.poss), kicker };
+}
+const dn = id => String(id ?? '').split('~')[0];          // player id -> jersey number
+const pid = r => String(r.id || r.num);                     // roster entry -> player id
+function rosterOf(side) { return (T(side).roster || []).slice().sort((a, b) => Number(a.num) - Number(b.num) || pid(a).localeCompare(pid(b))); }
+function rosterById(side, id) { return rosterOf(side).find(x => pid(x) === String(id)); }
+function pname(side, id) { const r = rosterById(side, id); return r ? r.name : ''; }
+function sharesNumber(side, id) { const n = dn(id); return rosterOf(side).filter(r => String(r.num) === n).length > 1; }
+function lastName(n) { const p = (n || '').trim().split(/\s+/); return p[p.length - 1] || ''; }
+
+// ---------- form widgets
+function setF(k, v) { const path = k.split('.'); let o = F; while (path.length > 1) { const p = path.shift(); o[p] = o[p] || {}; o = o[p]; } o[path[0]] = v; renderForm(); }
+function getF(k) { return k.split('.').reduce((o, p) => (o || {})[p], F); }
+
+function sec(label, ...kids) { return el('div', { class: 'sec' }, el('div', { class: 'lab' }, label), ...kids); }
+
+function seg(key, opts) {
+  return el('div', { class: 'seg' }, opts.map(([v, l]) => el('button', { class: getF(key) === v ? 'on' : '', onclick: () => setF(key, v) }, l)));
+}
+function toggle(key, label) { return el('button', { class: getF(key) ? 'on' : '', onclick: () => setF(key, !getF(key)) }, label); }
+
+// ---------- smart player picker: likely players first, number pad for anyone else
+const POS = {
+  rush: ['RB', 'HB', 'TB', 'FB', 'QB', 'ATH', 'WR'], qb: ['QB'], rec: ['WR', 'TE', 'SE', 'FL', 'SB', 'RB', 'HB', 'FB', 'ATH'],
+  def: ['DL', 'DE', 'DT', 'NT', 'LB', 'MLB', 'OLB', 'ILB', 'WLB', 'SLB', 'CB', 'S', 'FS', 'SS', 'DB', 'NB', 'ATH'],
+  ret: ['KR', 'PR', 'RB', 'WR', 'CB', 'DB', 'S', 'FS', 'SS', 'ATH'], kick: ['K', 'PK', 'KO', 'P'], punt: ['P', 'K'], cover: [], any: [],
+};
+const SHOW = { qb: 3, kick: 3, punt: 3 };
+const posList = r => String(r.pos || '').toUpperCase().split(/[\s,/]+/).filter(Boolean);
+function involvement(p, kind) {
+  if (!p) return 0;
+  switch (kind) {
+    case 'rush': return p.rush.att * 3 + p.rec.rec;
+    case 'qb': return p.pass.att * 3;
+    case 'rec': return p.rec.tgt * 3 + p.rec.rec;
+    case 'def': return (p.def.solo + p.def.ast) * 2 + p.def.sk * 3 + p.def.int * 4 + p.def.pbu * 2 + p.def.qbh;
+    case 'ret': return (p.kr.no + p.pr.no) * 4;
+    case 'kick': return (p.kick.ko + p.kick.fga + p.kick.pata) * 4 + p.punt.no;
+    case 'punt': return p.punt.no * 4 + p.kick.fga;
+    default: return p.touches + p.def.solo + p.def.ast;
+  }
+}
+function recency(side, kind) {
+  // players involved in the last 15 plays get a boost (newest = biggest)
+  const out = {}, logs = D.log.slice(-15), plays = D.game.plays;
+  const offKinds = ['rush', 'qb', 'rec', 'kick', 'punt'];
+  logs.forEach((l, i) => {
+    const p = plays.find(x => x.id === l.id); if (!p) return;
+    const w = i + 1;
+    const mine = offKinds.includes(kind) ? l.off === side : l.off !== side;
+    if (!mine && kind !== 'ret' && kind !== 'cover' && kind !== 'any') return;
+    const nums = offKinds.includes(kind) ? [p.p1, p.p2] : kind === 'ret' ? [p.p2] : [...(p.tk || []), ...(p.sk || []), p.int, p.pbu, p.qbh];
+    nums.filter(x => x !== '' && x != null).forEach(n => out[n] = Math.max(out[n] || 0, w));
+  });
+  return out;
+}
+function likely(side, kind) {
+  const want = POS[kind] || [];
+  const rec = recency(side, kind);
+  const P = D.players[side] || {};
+  const nums = new Set([...rosterOf(side).map(pid), ...Object.keys(P)]);
+  const anyPos = rosterOf(side).some(r => posList(r).length);
+  const scored = [...nums].map(n => {
+    const r = rosterById(side, n) || {};
+    const pl = posList(r);
+    const pi = want.length ? Math.min(...pl.map(x => { const k = want.indexOf(x); return k < 0 ? 99 : k; }), 99) : 99;
+    const inv = involvement(P[n], kind);
+    const score = inv * 10 + (rec[n] || 0) * 3 + (pi < 99 ? 40 - pi * 2 : 0);
+    return { n, score, inv, pi, r: rec[n] || 0 };
+  }).filter(x => x.inv > 0 || x.pi < 99 || x.r > 0);
+  scored.sort((a, b) => b.score - a.score || Number(dn(a.n)) - Number(dn(b.n)));
+  return scored.slice(0, SHOW[kind] || 8).map(x => x.n);
+}
+
+const openAll = new Set(), openOpt = new Set();
+let padBuf = { key: null, v: '' };
+function picker(key, side, label, kind, multi = 1, optional = false) {
+  const val = getF(key);
+  const vals = (multi > 1 ? (val || []) : [val]).filter(v => v !== '' && v != null).map(String);
+  const isOn = n => vals.includes(String(n));
+  const choose = n => {
+    n = String(n); padBuf = { key: null, v: '' };
+    if (multi > 1) { let a = (val || []).map(String); a = a.includes(n) ? a.filter(x => x !== n) : a.concat(n).slice(-multi); setF(key, a); }
+    else setF(key, isOn(n) ? '' : n);
+  };
+  const shownTxt = vals.map(v => `#${dn(v)} ${pname(side, v)}`).join(' & ');
+  // optional pickers stay collapsed until used
+  if (optional && !vals.length && !openOpt.has(key) && !mem.showOpt) {
+    return el('button', { class: 'chip', style: 'margin:10px 6px 0 0', onclick: () => { openOpt.add(key); renderForm(); } }, '＋ ' + label.replace(/\s*\(optional\)/i, '') + ` (${ab(side)})`);
+  }
+  const cand = likely(side, kind);
+  vals.forEach(v => { if (!cand.includes(v)) cand.unshift(v); });
+  const tag = n => { const r = rosterById(side, n); const nm = lastName(pname(side, n)); return sharesNumber(side, n) && r && r.pos ? `${nm} · ${String(r.pos).split(/[\s,/]+/)[0]}` : nm; };
+  const big = cand.map(n => el('button', { class: 'pbtn ' + (isOn(n) ? 'on' : ''), onclick: () => choose(n) }, el('b', {}, dn(n)), el('i', {}, tag(n) || ' ')));
+  // a typed number -> player id; two players sharing it: position decides, otherwise ask
+  const typed = n => {
+    n = String(Number(n));
+    const m = rosterOf(side).filter(r => String(r.num) === n);
+    if (m.length <= 1) return choose(m.length ? pid(m[0]) : n);
+    const want = POS[kind] || [];
+    const rank = r => Math.min(99, ...posList(r).map(x => { const k = want.indexOf(x); return k < 0 ? 99 : k; }));
+    const best = Math.min(...m.map(rank));
+    const top = m.filter(r => rank(r) === best);
+    if (best < 99 && top.length === 1) return choose(pid(top[0]));
+    padBuf = { key, v: '', choices: (best < 99 ? top : m).map(pid) }; renderForm();
+  };
+  const choices = padBuf.key === key && padBuf.choices ? el('div', { class: 'which' }, el('span', {}, `Which #${dn(padBuf.choices[0])}?`),
+    ...padBuf.choices.map(id => { const r = rosterById(side, id) || {}; return el('button', { class: 'pbtn', onclick: () => choose(id) }, el('b', {}, r.name || '#' + dn(id)), el('i', {}, [r.pos, r.yr].filter(Boolean).join(' · ') || ' ')); })) : null;
+  // number pad
+  const buf = padBuf.key === key ? padBuf.v : '';
+  const press = d => {
+    let v = (padBuf.key === key ? padBuf.v : '') + d;
+    if (v.length >= 2) { typed(v); return; }
+    padBuf = { key, v }; renderForm();
+  };
+  const padEl = el('div', { class: 'npad' },
+    el('div', { class: 'nbuf' }, buf ? '#' + buf + '_' : '#'),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => el('button', { onclick: () => press(String(d)) }, String(d))),
+    el('button', { class: 'ok', onclick: () => { if (buf !== '') typed(buf); } }, '✓'),
+    el('button', { onclick: () => { padBuf = { key: null, v: '' }; renderForm(); } }, '⌫'));
+  const all = openAll.has(key);
+  const roster = rosterOf(side);
+  const grid = all ? el('div', { class: 'grid', style: 'margin-top:8px' }, (roster.length ? roster.map(r => [pid(r), lastName(r.name)]) : Array.from({ length: 100 }, (_, i) => [String(i), ''])).map(([n, nm]) => el('button', { class: isOn(n) ? 'on' : '', onclick: () => { choose(n); openAll.delete(key); } }, el('b', {}, dn(n)), el('i', {}, nm || ' ')))) : null;
+  return sec([`${label} (${ab(side)})`, el('span', { style: 'color:var(--acc);text-transform:none;letter-spacing:0;font-weight:700' }, shownTxt),
+      el('span', { class: 'grow' }), el('button', { class: 'linkb', onclick: () => { all ? openAll.delete(key) : openAll.add(key); renderForm(); } }, all ? 'Hide roster' : 'All players'),
+      optional && !vals.length && !mem.showOpt ? el('button', { class: 'linkb', onclick: () => { openOpt.delete(key); renderForm(); } }, '✕') : null],
+    choices,
+    el('div', { class: 'prow' }, el('div', { class: 'pbig' }, big.length ? big : el('span', { class: 'mut sm', style: 'align-self:center' }, 'Type the number →')), padEl), grid);
+}
+
+function pad(key, label, quick, opts = {}) {
+  const v = getF(key);
+  const set = x => setF(key, x);
+  const num = v === '' || v == null ? '' : Number(v);
+  const display = el('div', { class: 'val' }, num === '' ? '—' : (opts.signed && num > 0 ? '+' : '') + num);
+  const typed = el('input', { inputmode: 'numeric', placeholder: 'type', style: 'width:76px', onkeydown: e => { if (e.key === 'Enter') { const t = e.target.value.trim(); if (t !== '' && !isNaN(Number(t))) set(Number(t)); } } });
+  return sec(label, el('div', { class: 'pad' }, display,
+    ...quick.map(q => el('button', { class: num === q ? 'on' : '', onclick: () => set(q) }, (opts.signed && q > 0 ? '+' : '') + q)),
+    opts.signed ? el('button', { onclick: () => set(num === '' ? 0 : -num) }, '±') : null,
+    el('button', { onclick: () => set((num || 0) - 1) }, '−1'), el('button', { onclick: () => set((num || 0) + 1) }, '+1'), typed,
+    opts.td ? el('button', { class: 'tdbtn' + (num !== '' && num === opts.td() ? ' on' : ''), title: 'Sets the yards needed to reach the end zone', onclick: () => set(opts.td()) }, '🏈 TOUCHDOWN') : null),
+    opts.endAt ? endAt(opts.endAt, set) : null);
+}
+
+// "Ended at" control: pick the yard line where the play ended and the yards are worked out for you
+function endAt(cfg, set) {
+  const sideSel = el('select', {}, el('option', { value: 'opp' }, `${ab(cfg.opp)} side`), el('option', { value: 'own' }, `${ab(cfg.own)} side`));
+  const yl = el('input', { inputmode: 'numeric', placeholder: 'yd line', style: 'width:76px' });
+  const go = () => { const v = yl.value.trim(), y = Number(v); if (v === '' || isNaN(y) || y < 0 || y > 50) { toast('Enter a yard line from 0 to 50'); return; } const endO = sideSel.value === 'opp' ? 100 - y : y; set(Math.round(endO - cfg.start)); };
+  yl.onkeydown = e => { if (e.key === 'Enter') go(); };
+  return el('div', { class: 'row endat' }, el('span', { class: 'mut sm' }, 'Or ball ended at:'), sideSel, yl, el('button', { onclick: go }, 'Calculate yards'));
+}
+
+function tacklers(side, key = 'tk', label = 'Tackled by') { return picker(key, side, label, key === 'tk' && side === ctx().off ? 'cover' : 'def', 2, true); }
+
+function fumbleSec(offSide) {
+  const on = !!getF('fum');
+  if (!on) return sec('Fumble', el('button', { onclick: () => setF('fum', { lost: true }) }, 'Fumble on this play…'));
+  return el('div', { class: 'sec card', style: 'background:#1a1420' },
+    el('div', { class: 'row' }, el('b', {}, 'Fumble'), seg('fum.lost', [[true, 'Lost (turnover)'], [false, 'Recovered by offense']]), el('button', { onclick: () => setF('fum', null) }, 'Remove')),
+    picker('fum.ff', other(offSide), 'Forced by', 'def', 1, true),
+    getF('fum.lost') ? picker('fum.recBy', other(offSide), 'Recovered by', 'def') : null,
+    getF('fum.lost') ? pad('fum.ret', 'Return yards', [0, 5, 10, 20], { td: () => Math.round(Math.max(0, Math.min(100, startPos().o + Number(getF('gain') || 0)))) }) : null);
+}
+
+// ---------- form per play type
+function pickType(t) {
+  if (editId && F.type !== t) { editId = null; }
+  const c = ctx();
+  openOpt.clear(); openAll.clear(); padBuf = { key: null, v: '' };
+  F = { type: t };
+  if (t === 'pass') { F.result = 'complete'; F.p1 = mem['qb_' + c.off] || ''; }
+  if (t === 'punt') { F.result = 'returned'; F.p1 = mem['punter_' + c.off] || ''; }
+  if (t === 'kickoff') { F.result = 'returned'; F.p1 = mem['kicker_' + c.kicker] || ''; F.dist = 50; }
+  if (t === 'fg') { F.result = 'good'; F.p1 = mem['pk_' + c.off] || ''; F.dist = Math.round(100 - D.state.o + 17); }
+  if (t === 'pat') { F.result = 'good'; F.p1 = mem['pk_' + c.off] || ''; }
+  if (t === 'two') { F.result = 'good'; F.kind = 'run'; }
+  if (t === 'penalty') { F.team = 'def'; F.yds = 5; }
+  if (t === 'timeout') F.team = c.off;
+  if (t === 'spot') { F.poss = D.state.poss; F.side = D.state.o > 50 ? 'opp' : 'own'; F.yard = Math.round(D.state.o > 50 ? 100 - D.state.o : D.state.o); F.down = D.state.down; F.togo = D.state.togo; }
+  if (t === 'kickset') { F.kicker = D.state.kicker; F.spot = 40; }
+  if (t === 'adjust') { F.team = 'home'; F.pts = 1; }
+  renderForm();
+}
+
+function renderForm() {
+  if (!D) return;
+  const f = $('#form'); f.innerHTML = '';
+  const c = ctx();
+  const off = c.off, def = c.def;
+  const t = F.type;
+  const add = (...x) => x.forEach(n => n && f.append(n));
+  if (editId) add(el('div', { class: 'row', style: 'margin:10px 0' }, el('button', { onclick: async () => { if (confirm('Delete this play?')) { const id = editId; editId = null; F = { type: null }; await api('/api/play/' + id, 'DELETE'); toast('Deleted'); } } }, '🗑 Delete play'), el('span', { class: 'mut sm' }, 'Change anything below, then Save changes.')));
+  if (!t) { add(el('p', { class: 'mut' }, 'Pick a play type above (keyboard: R run, P pass, U punt, K kickoff, F field goal, X PAT, N penalty, T timeout).')); }
+  if (t === 'run') {
+    add(picker('p1', off, 'Ball carrier', 'rush'), pad('gain', 'Gain / loss (yards)', [-5, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20], { signed: true, td: () => Math.round(100 - startPos().o), endAt: { own: off, opp: def, start: startPos().o } }), tacklers(def), fumbleSec(off));
+  } else if (t === 'pass') {
+    add(picker('p1', off, 'Passer', 'qb'), sec('Result', seg('result', [['complete', 'Complete'], ['incomplete', 'Incomplete'], ['sack', 'Sacked'], ['int', 'Intercepted']])));
+    if (F.result === 'complete') add(picker('p2', off, 'Receiver', 'rec'), pad('gain', 'Yards gained', [-3, -1, 0, 2, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40], { signed: true, td: () => Math.round(100 - startPos().o), endAt: { own: off, opp: def, start: startPos().o } }), tacklers(def), fumbleSec(off));
+    if (F.result === 'incomplete') add(picker('p2', off, 'Intended for', 'rec', 1, true), picker('pbu', def, 'Broken up by', 'def', 1, true), picker('qbh', def, 'QB hurry', 'def', 1, true));
+    if (F.result === 'sack') add(pad('gain', 'Yards lost', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15]), picker('sk', def, 'Sacked by', 'def', 2), fumbleSec(off));
+    if (F.result === 'int') add(picker('int', def, 'Intercepted by', 'def'), pad('gain', 'Caught how far downfield (yds past line)', [0, 5, 10, 15, 20, 25, 30]), pad('ret', 'Return yards', [0, 5, 10, 15, 20, 30, 40], { td: () => Math.round(startPos().o + Number(getF('gain') || 0)) }));
+  } else if (t === 'punt') {
+    add(picker('p1', off, 'Punter', 'punt'), pad('dist', 'Punt distance (from line of scrimmage)', [25, 30, 35, 38, 40, 42, 45, 50, 55]),
+      sec('Result', seg('result', [['returned', 'Returned'], ['fair', 'Fair catch'], ['downed', 'Downed'], ['oob', 'Out of bounds'], ['touchback', 'Touchback'], ['blocked', 'Blocked']])));
+    if (F.result === 'returned') add(picker('p2', def, 'Returner', 'ret'), pad('ret', 'Return yards', [0, 2, 5, 8, 10, 15, 20, 30], { td: () => Math.round(Math.min(100, startPos().o + Number(getF('dist') || 0))) }), tacklers(off, 'tk', 'Tackled by (punt team)'));
+    if (F.result === 'blocked') add(picker('blk', def, 'Blocked by', 'def'), pad('ret', 'Return yards after block', [0, 5, 10]));
+  } else if (t === 'kickoff') {
+    const K = c.kicker, Rv = other(K);
+    add(picker('p1', K, 'Kicker', 'kick'), pad('dist', 'Kick distance', [10, 15, 40, 45, 50, 55, 58, 60, 65]),
+      sec('Result', seg('result', [['returned', 'Returned'], ['touchback', 'Touchback'], ['fair', 'Fair catch'], ['oob', 'Out of bounds'], ['onside', 'Onside – kicking team recovers']])));
+    if (F.result === 'returned') add(picker('p2', Rv, 'Returner', 'ret'), pad('ret', 'Return yards', [0, 10, 15, 18, 20, 22, 25, 30, 40], { td: () => Math.round(Math.min(100, startPos().ks + Number(getF('dist') || 0))) }), tacklers(K, 'tk', 'Tackled by (kick team)'));
+    if (F.result === 'onside') add(picker('p2', K, 'Recovered by', 'cover'));
+  } else if (t === 'fg') {
+    add(picker('p1', off, 'Kicker', 'kick'), pad('dist', 'Distance', [20, 25, 30, 35, 40, 45, 50]), sec('Result', seg('result', [['good', 'Good'], ['nogood', 'No good'], ['blocked', 'Blocked']])));
+    if (F.result === 'blocked') add(picker('blk', def, 'Blocked by', 'def'));
+  } else if (t === 'pat') {
+    add(picker('p1', off, 'Kicker', 'kick'), sec('Result', seg('result', [['good', 'Good'], ['nogood', 'No good'], ['blocked', 'Blocked']])));
+  } else if (t === 'two') {
+    add(sec('Try', seg('kind', [['run', 'Run'], ['pass', 'Pass']])), picker('p1', off, F.kind === 'pass' ? 'Passer' : 'Runner', F.kind === 'pass' ? 'qb' : 'rush'));
+    if (F.kind === 'pass') add(picker('p2', off, 'Receiver', 'rec'));
+    add(sec('Result', seg('result', [['good', 'Good'], ['nogood', 'No good']])));
+  } else if (t === 'penalty') {
+    add(sec('Penalty on', seg('team', [['off', `Offense (${ab(off)})`], ['def', `Defense (${ab(def)})`]])),
+      pad('yds', 'Yards', [5, 10, 15]),
+      sec('Foul', el('select', { onchange: e => setF('desc', e.target.value) }, el('option', { value: '' }, '— choose (optional) —'), PENALTIES.map(p => { const o = el('option', { value: p }, p); if (F.desc === p) o.selected = true; return o; }))),
+      sec('Options', el('div', { class: 'row' }, F.team === 'def' ? toggle('firstDown', 'Automatic 1st down') : toggle('lossOfDown', 'Loss of down'), toggle('declined', 'Declined'))),
+      picker('p1', F.team === 'off' ? off : def, 'Player', 'any', 1, true));
+  } else if (t === 'timeout') {
+    add(sec('Team', seg('team', [['home', ab('home')], ['away', ab('away')]])));
+  } else if (t === 'endq') {
+    add(el('p', {}, `End the ${['', '1st', '2nd', '3rd', '4th'][D.state.q] || 'OT'} period. ${D.state.q === 2 ? 'Halftime: timeouts reset and the second-half kickoff is set up.' : ''}`));
+  } else if (t === 'spot') {
+    add(sec('Possession', seg('poss', [['home', ab('home')], ['away', ab('away')]])), sec('Side of field', seg('side', [['own', 'Own territory'], ['opp', 'Opponent territory']])),
+      pad('yard', 'Yard line', [1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50]), sec('Down', seg('down', [[1, '1st'], [2, '2nd'], [3, '3rd'], [4, '4th']])), pad('togo', 'To go', [1, 2, 3, 5, 10, 15]));
+  } else if (t === 'kickset') {
+    add(sec('Kicking team', seg('kicker', [['home', ab('home')], ['away', ab('away')]])), pad('spot', 'Kick from own yard line', [20, 25, 30, 35, 40, 45, 50]));
+  } else if (t === 'adjust') {
+    add(sec('Team', seg('team', [['home', ab('home')], ['away', ab('away')]])), pad('pts', 'Points (+/−)', [-6, -3, -2, -1, 1, 2, 3, 6], { signed: true }));
+  } else if (t === 'note') {
+    add(sec('Note', el('input', { value: F.text || '', style: 'width:100%', oninput: e => { F.text = e.target.value; } })));
+  }
+  renderPreview();
+  [...document.querySelectorAll('#types button')].forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('#entryCard').classList.toggle('editing', !!editId);
+  $('#enterBtn').textContent = editId ? 'SAVE CHANGES' : 'ENTER PLAY';
+  $('#cancelEdit').style.display = editId ? '' : 'none';
+}
+
+function valid() {
+  const t = F.type; if (!t) return false;
+  const has = v => v !== '' && v != null;
+  if (t === 'run') return has(F.p1) && has(F.gain);
+  if (t === 'pass') { if (!has(F.p1)) return false; if (F.result === 'complete') return has(F.p2) && has(F.gain); if (F.result === 'sack') return has(F.gain); return true; }
+  if (t === 'punt' || t === 'kickoff') return has(F.dist) || F.result === 'blocked';
+  if (t === 'penalty') return has(F.yds);
+  return true;
+}
+
+function spotTxt(side, o) { o = Math.round(o); if (o === 50) return '50'; return o < 50 ? `${ab(side)} ${o}` : `${ab(other(side))} ${100 - o}`; }
+function renderPreview() {
+  const p = $('#preview'); const st = D.state; let t = '';
+  if (!editId && (F.type === 'run' || (F.type === 'pass' && (F.result === 'complete' || F.result === 'sack'))) && F.gain !== '' && F.gain != null) {
+    let g = Number(F.gain); if (F.result === 'sack' && F.type === 'pass') g = -Math.abs(g);
+    const end = st.o + g;
+    if (F.fum && F.fum.lost) t = `→ fumble lost near the ${spotTxt(st.poss, Math.min(99, Math.max(1, end)))}`;
+    else if (end >= 100) t = '→ TOUCHDOWN';
+    else if (end <= 0) t = '→ SAFETY';
+    else if (g >= st.togo) t = `→ 1st down at the ${spotTxt(st.poss, end)}`;
+    else t = st.down >= 4 ? `→ turnover on downs at the ${spotTxt(st.poss, end)}` : `→ ${['', '1st', '2nd', '3rd', '4th'][st.down + 1]} & ${st.togo - g} at the ${spotTxt(st.poss, end)}`;
+  } else if (!editId && F.type === 'penalty') {
+    t = F.team === 'def' ? `→ ${ab(other(st.poss))} penalty, ball moves toward the ${ab(other(st.poss))} goal` : `→ ${ab(st.poss)} penalty, ball moves back`;
+  } else if (editId) t = 'Editing a past play — every stat after it will be recalculated.';
+  p.textContent = t;
+  $('#enterBtn').disabled = !valid();
+}
+
+async function submit() {
+  if (!valid()) return;
+  const play = JSON.parse(JSON.stringify(F));
+  const c = ctx();
+  const clk = $('#clock').value.trim();
+  if (clk && !editId) play.clock = clk;
+  if (play.tk) play.tk = play.tk.filter(Boolean);
+  // remember regulars
+  if (F.type === 'pass' && F.p1) remember('qb_' + c.off, F.p1);
+  if (F.type === 'punt' && F.p1) remember('punter_' + c.off, F.p1);
+  if (F.type === 'kickoff' && F.p1) remember('kicker_' + c.kicker, F.p1);
+  if ((F.type === 'fg' || F.type === 'pat') && F.p1) remember('pk_' + c.off, F.p1);
+  if (editId) { await api('/api/play/' + editId, 'PUT', { play }); toast('Play updated'); editId = null; }
+  else { const r = await postPlay(play); toast(r ? (r.desc || 'Entered') : 'No connection: play saved on this device and will send automatically'); $('#clock').value = ''; }
+  F = { type: null };
+  renderForm(); // the next live update suggests kickoff / PAT automatically
+}
+
+// ---------- render everything
+const isHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+let quitArmed = 0;
+$('#quitBtn').onclick = async () => {
+  if (Date.now() - quitArmed > 4000) { quitArmed = Date.now(); $('#quitBtn').textContent = 'Tap again to quit'; setTimeout(() => { $('#quitBtn').textContent = '⏻ Quit'; }, 4000); return; }
+  try { await fetch('/api/quit', { method: 'POST' }); } catch {}
+  document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:600 20px Inter,sans-serif;color:#cfd6e6;text-align:center;padding:20px">StatWoman has stopped. Your game is saved.<br><br><span style="font-weight:400;font-size:16px;color:#8b95ab">Close this window. Open StatWoman again to keep going.</span></div>';
+};
+function renderAll() {
+  $('#quitBtn').hidden = !(D && D.launcher && isHost);
+  if (!D) return;
+  const st = D.state, sb = D.scorebug;
+  for (const s of ['home', 'away']) {
+    $('#' + s + 'Ab').textContent = ab(s); $('#' + s + 'Ab').style.background = T(s).color || 'var(--' + s + ')';
+    $('#' + s + 'Sc').textContent = st.score[s];
+    $('#' + s + 'Poss').textContent = sb[s + '_poss'];
+  }
+  $('#sit').textContent = `${sb.quarter} · ${sb.situation}`;
+  $('#tos').textContent = `TOs ${ab('away')} ${st.to.away} · ${ab('home')} ${st.to.home}${sb.red_zone ? ' · RED ZONE' : ''}`;
+  $('#clockNow').textContent = st.clockText ? 'last: ' + st.clockText : '';
+  $('#flagBtn').classList.toggle('on', !!D.game.ui.flag);
+  // play types with suggestions
+  const tw = $('#types'); tw.innerHTML = '';
+  const sug = st.phase === 'kickoff' ? ['kickoff'] : st.phase === 'pat' ? ['pat', 'two'] : st.down === 4 ? ['punt', 'fg', 'run', 'pass'] : ['run', 'pass'];
+  TYPES.forEach(([k, l, key]) => tw.append(el('button', { 'data-t': k, class: (F.type === k ? 'on ' : '') + (sug.includes(k) ? 'sug' : ''), onclick: () => pickType(k) }, l, key ? el('span', { class: 'kbd' }, key) : null)));
+  tw.append(el('button', { class: 'linkb', style: 'margin-left:auto', title: 'Always show tacklers, broken-up-by, hurries and fumble pickers', onclick: () => { remember('showOpt', !mem.showOpt); renderAll(); } }, mem.showOpt ? '☑ Always show details' : '☐ Always show details'));
+  if (!F.type && !editId) { /* auto-suggest the obvious play */ if (st.phase === 'kickoff') pickType('kickoff'); else if (st.phase === 'pat') pickType('pat'); }
+  renderForm();
+  // log
+  const lg = $('#log'); lg.innerHTML = '';
+  D.log.slice().reverse().slice(0, 80).forEach(l => lg.append(el('div', { class: 'it' + (l.id === editId ? ' sel' : '') + (l.scored ? ' score' : ''), onclick: () => editPlay(l.id) },
+    el('div', { class: 'm' }, `Q${l.q} ${l.clock}  ·  ${D.game.teams[l.off] ? ab(l.off) : ''} ${l.dd}${l.spot ? ' at ' + l.spot : ''}  ·  ${ab('away')} ${l.away}-${ab('home')} ${l.home}`), l.desc)));
+  // featured
+  const fe = D.featured;
+  $('#fprev').innerHTML = fe.show ? `<div class="h">${fe.headline || ''}</div><div class="t">${fe.title || ''}</div><div>${fe.line || ''}</div><div class="mut sm">${fe.line2 || ''}</div>` : '<span class="mut">No graphic data selected</span>';
+  $('#fprev').style.borderLeftColor = fe.color || 'var(--acc)';
+  const ft = $('#fteam'); ft.innerHTML = '';
+  [['offense', 'Offense'], ['defense', 'Defense'], ['home', ab('home')], ['away', ab('away')]].forEach(([v, l]) => ft.append(el('button', { class: fTeam === v ? 'on' : '', onclick: () => { fTeam = v; renderAll(); } }, l)));
+  const rq = D.game.ui.requests || [];
+  $('#reqCard').style.display = rq.length ? '' : 'none';
+  $('#reqs').innerHTML = '';
+  rq.slice().reverse().forEach(r => $('#reqs').append(el('div', { class: 'row', style: 'margin-bottom:6px' },
+    el('div', { class: 'grow' }, el('b', {}, r.label), el('div', { class: 'mut sm' }, `${r.cat === 'auto' ? 'player' : r.cat} graphic · from ${r.from}`)),
+    el('button', { class: 'on', onclick: async () => toast((await api('/api/request/' + r.id, 'POST')).text) }, 'Load'),
+    el('button', { onclick: () => api('/api/request/' + r.id, 'DELETE') }, '✕'))));
+  document.querySelectorAll('#boards button').forEach(b => b.classList.toggle('on', (D.game.ui.board || 'off') === b.dataset.b && b.dataset.b !== 'off'));
+  renderStats();
+}
+
+function editPlay(id) {
+  const p = D.game.plays.find(x => x.id === id); if (!p) return;
+  if (editId === id) { editId = null; F = { type: null }; renderAll(); return; }
+  editId = id; F = JSON.parse(JSON.stringify(p)); delete F.id;
+  renderAll();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderStats() {
+  const tabs = [['team', 'Team stats'], ['home', ab('home') + ' players'], ['away', ab('away') + ' players'], ['drives', 'Drives'], ['scoring', 'Scoring']];
+  const tw = $('#statTabs'); tw.innerHTML = '';
+  tabs.forEach(([k, l]) => tw.append(el('button', { class: statTab === k ? 'on' : '', onclick: () => { statTab = k; renderStats(); } }, l)));
+  const b = $('#statBody');
+  const tm = D.team, fmt = s => { const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+  const avg = (a, c) => c ? (a / c).toFixed(1) : '0.0';
+  if (statTab === 'team') {
+    const rows = [['First downs', t => t.fd.total], ['Rushing', t => `${t.rush.att}-${t.rush.yds}`], ['Passing', t => `${t.pass.cmp}-${t.pass.att}-${t.pass.int}, ${t.pass.yds}`], ['Total yards', t => t.totalYds], ['Plays / avg', t => `${t.plays} / ${avg(t.totalYds, t.plays)}`], ['3rd down', t => `${t.third.conv}-${t.third.att}`], ['4th down', t => `${t.fourth.conv}-${t.fourth.att}`], ['Penalties', t => `${t.pen.n}-${t.pen.yds}`], ['Turnovers', t => t.turnovers], ['Sacked', t => `${t.sacked.n}-${t.sacked.yds}`], ['Red zone TD-FG-trips', t => `${t.rz.td}-${t.rz.fg}-${t.rz.trips}`], ['Punts', t => `${t.punt.no}-${avg(t.punt.yds, t.punt.no)}`], ['Time of poss.', t => fmt(t.top)], ['By quarter', t => t.q.slice(0, D.state.q > 4 ? 5 : 4).join(' · ')]];
+    b.innerHTML = `<table><tr><th></th><th>${ab('away')}</th><th>${ab('home')}</th></tr>${rows.map(([l, f]) => `<tr><td>${l}</td><td>${f(tm.away)}</td><td>${f(tm.home)}</td></tr>`).join('')}</table>`;
+  } else if (statTab === 'home' || statTab === 'away') {
+    const side = statTab, P = D.players[side];
+    const nums = Object.keys(P).sort((a, c) => Number(dn(a)) - Number(dn(c)) || a.localeCompare(c));
+    const nm = n => `#${dn(n)} ${pname(side, n)}`;
+    const part = (title, f, cols, vals) => { const r = nums.filter(n => f(P[n])); return r.length ? `<tr><th>${title}</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>` + r.map(n => `<tr style="cursor:pointer" onclick="featurePlayer('${side}','${n}')"><td>${nm(n)}</td>${vals(P[n]).map(v => `<td>${v}</td>`).join('')}</tr>`).join('') : ''; };
+    b.innerHTML = '<p class="mut sm" style="margin:0 0 6px">Tap a player to put their line on the graphic.</p><table>' +
+      part('Passing', p => p.pass.att, ['C-A', 'Yds', 'TD', 'Int', 'Lg'], p => [`${p.pass.cmp}-${p.pass.att}`, p.pass.yds, p.pass.td, p.pass.int, p.pass.lng]) +
+      part('Rushing', p => p.rush.att, ['Car', 'Yds', 'Avg', 'TD', 'Lg'], p => [p.rush.att, p.rush.yds, avg(p.rush.yds, p.rush.att), p.rush.td, p.rush.lng]) +
+      part('Receiving', p => p.rec.rec || p.rec.tgt, ['Rec', 'Yds', 'TD', 'Lg', 'Tgt'], p => [p.rec.rec, p.rec.yds, p.rec.td, p.rec.lng, p.rec.tgt]) +
+      part('Defense', p => p.def.solo + p.def.ast + p.def.pbu + p.def.int + p.def.qbh, ['Tot', 'Solo', 'TFL', 'Sk', 'Int/PBU'], p => [p.def.solo + p.def.ast, p.def.solo, +p.def.tfl.toFixed(1), +p.def.sk.toFixed(1), `${p.def.int}/${p.def.pbu}`]) +
+      part('Kicking', p => p.kick.fga || p.kick.pata || p.kick.ko, ['FG', 'Lg', 'PAT', 'KO', 'TB'], p => [`${p.kick.fgm}/${p.kick.fga}`, p.kick.fglng, `${p.kick.patm}/${p.kick.pata}`, p.kick.ko, p.kick.tb]) +
+      part('Punting', p => p.punt.no, ['No', 'Yds', 'Avg', 'Lg', 'In20'], p => [p.punt.no, p.punt.yds, avg(p.punt.yds, p.punt.no), p.punt.lng, p.punt.in20]) +
+      part('Returns', p => p.kr.no || p.pr.no, ['KR', 'Yds', 'PR', 'Yds', 'TD'], p => [p.kr.no, p.kr.yds, p.pr.no, p.pr.yds, p.kr.td + p.pr.td]) + '</table>';
+  } else if (statTab === 'drives') {
+    b.innerHTML = `<table><tr><th>Team</th><th>Q</th><th>Start</th><th>Plays</th><th>Yds</th><th>Result</th></tr>${D.drives.map(d => `<tr><td>${ab(d.team)}</td><td>${d.q}</td><td>${d.startText}</td><td>${d.plays}</td><td>${d.yds}</td><td>${d.result || '…'}</td></tr>`).join('')}</table>`;
+  } else {
+    b.innerHTML = `<table><tr><th>Q</th><th>Time</th><th>Team</th><th>Play</th><th>Score</th></tr>${D.scoring.map(x => `<tr><td>${x.q}</td><td>${x.clock}</td><td>${ab(x.team)}</td><td style="text-align:left">${x.label} ${x.who}</td><td>${x.away}-${x.home}</td></tr>`).join('')}</table>`;
+  }
+}
+window.featurePlayer = async (side, num) => { const t = await api(`/sd/feature/player?team=${side}&num=${num}`); toast(t); };
+
+// ---------- setup
+function teamForm(side) {
+  const t = T(side);
+  return el('div', {}, el('h3', {}, side === 'home' ? 'Home team' : 'Away team'),
+    el('div', { class: 'row' },
+      el('label', { class: 'f', style: 'flex:2' }, 'Name', el('input', { id: side + 'Name', value: t.name || '' })),
+      el('label', { class: 'f', style: 'flex:1' }, 'Abbrev.', el('input', { id: side + 'Abbr', value: t.abbr || '', maxlength: 6 })),
+      el('label', { class: 'f', style: 'flex:1.2' }, 'Scorebug name', el('input', { id: side + 'Short', value: t.short || '', placeholder: 'VESTAVIA', maxlength: 12 })),
+      el('label', { class: 'f' }, 'Color', el('input', { id: side + 'Color', type: 'color', value: t.color || '#444444', style: 'width:54px;padding:2px' })),
+      el('label', { class: 'f' }, 'Stripe', el('input', { id: side + 'Color2', type: 'color', value: t.color2 || '#d3202f', style: 'width:54px;padding:2px' }))),
+    el('label', { class: 'f' }, 'Roster — one per line: number, name, position, year, height, weight, booth note (only number and name are required; paste from a spreadsheet works too)',
+      el('textarea', { id: side + 'Roster', rows: 12 }, (t.roster || []).map(r => { const a = [r.num, r.name, r.pos || '', r.yr || '', r.ht || '', r.wt || '', (r.note || '').replace(/[\t\n]/g, ' ')]; while (a.length > 2 && !a[a.length - 1]) a.pop(); return a.join(', '); }).join('\n'))));
+}
+function parseRoster(txt) {
+  return txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    let parts = l.includes('\t') ? l.split('\t') : l.includes(',') ? l.split(',') : l.replace(/^#?(\d+)\s*[-–]?\s*/, '$1|').split('|');
+    parts = parts.map(s => s.trim());
+    const num = (parts[0] || '').replace('#', '');
+    return { num, name: parts[1] || '', pos: parts[2] || '', yr: parts[3] || '', ht: parts[4] || '', wt: parts[5] || '', note: parts.slice(6).join(', ') };
+  }).filter(r => r.num !== '' && !isNaN(Number(r.num)));
+}
+function openSetup() {
+  $('#setHome').innerHTML = ''; $('#setAway').innerHTML = '';
+  $('#setHome').append(teamForm('home')); $('#setAway').append(teamForm('away'));
+  const c = D.game.config;
+  $('#cfgQ').value = c.qlen; $('#cfgKick').value = c.openingKicker; $('#cfgOurs').value = c.ourTeam || 'home'; $('#cfgSack').value = c.sackAsRush === false ? '0' : '1';
+  $('#setupInfo').innerHTML = `NewBlue output folder: <b>${D.outputDir}</b><br>Open the entry app on another device at: ${D.addresses.map(a => `<b>${a}</b>`).join(' · ')}`;
+  $('#setup').classList.add('show');
+}
+async function saveSetup() {
+  const teams = {};
+  for (const s of ['home', 'away']) teams[s] = { name: $('#' + s + 'Name').value.trim(), abbr: $('#' + s + 'Abbr').value.trim().toUpperCase(), short: $('#' + s + 'Short').value.trim().toUpperCase(), color: $('#' + s + 'Color').value, color2: $('#' + s + 'Color2').value, roster: parseRoster($('#' + s + 'Roster').value) };
+  await api('/api/setup', 'POST', { teams, config: { qlen: Number($('#cfgQ').value) || 12, openingKicker: $('#cfgKick').value, ourTeam: $('#cfgOurs').value, sackAsRush: $('#cfgSack').value === '1' } });
+  toast('Setup saved'); $('#setup').classList.remove('show');
+}
+
+// ---------- wiring
+$('#enterBtn').onclick = submit;
+
+// ---------- offline queue: plays entered while the Wi-Fi drops are kept on this device and sent in order
+let online = true;
+const OUTBOX_KEY = 'statdeck-outbox';
+let outbox = []; try { outbox = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch {}
+const saveOutbox = () => { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch {} };
+async function apiTry(path, method, body) {
+  try { return await Promise.race([api(path, method, body), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 7000))]); } catch { return null; }
+}
+async function postPlay(play) {
+  play.cid = play.cid || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  outbox.push(play); saveOutbox();
+  return flushOutbox();
+}
+let flushing = false;
+async function flushOutbox() {
+  if (flushing) return null;
+  flushing = true; let last = null;
+  try {
+    while (outbox.length) {
+      const r = await apiTry('/api/play', 'POST', { play: outbox[0] });
+      if (!r || r.error) { online = false; break; }
+      online = true; last = r; outbox.shift(); saveOutbox();
+    }
+  } finally { flushing = false; netStatus(); }
+  return last;
+}
+function netStatus() {
+  const b = $('#netbar'); if (!b) return;
+  const n = outbox.length, w = n === 1 ? '1 play' : n + ' plays';
+  if (!online) { b.className = 'netbar show'; b.textContent = 'Not connected to the broadcast computer. ' + (n ? `${w} saved on this device; they send automatically when it reconnects.` : 'Plays you enter are saved here and sent when it reconnects.'); }
+  else if (n) { b.className = 'netbar show wait'; b.textContent = `Sending ${w}…`; }
+  else b.className = 'netbar';
+}
+setInterval(() => { if (outbox.length) flushOutbox(); }, 3000);
+netStatus();
+
+// ---------- share: links and QR codes for the iPad and the announcers
+function shareBase() {
+  const o = location.origin;
+  if (!/\/\/(localhost|127\.0\.0\.1)/.test(o)) return o;
+  return ((D && D.addresses) || []).find(a => !/localhost/.test(a)) || o;
+}
+function loadQR() {
+  return window.qrcode ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/vendor/qrcode.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+}
+async function openShare() {
+  const base = shareBase();
+  const items = [['📋 Stats entry', 'For the iPad that enters plays', base + '/'], ['🎙 Announcer booth', 'For the announcers: live stats and talking points, no editing', base + '/booth']];
+  let qrOK = true; try { await loadQR(); } catch { qrOK = false; }
+  const svg = url => { if (!qrOK) return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
+  $('#shareGrid').innerHTML = items.map(([t, d, u]) => `<div class="share-card"><h3>${t}</h3><div class="mut sm">${d}</div><div class="qr">${svg(u)}</div><code>${u}</code><button style="margin-top:10px" onclick="navigator.clipboard && navigator.clipboard.writeText('${u}').then(() => toast('Link copied'), () => toast('${u}'))">Copy link</button></div>`).join('');
+  const others = ((D && D.addresses) || []).filter(a => !/localhost/.test(a) && a !== base);
+  $('#shareMore').textContent = /localhost/.test(base) ? 'This computer is not on a network yet, so other devices can\'t connect. Join the press box Wi-Fi (or a hotspot) and open Share again.' : (others.length ? 'Other addresses for this computer: ' + others.join(' · ') : '');
+  $('#share').classList.add('show');
+}
+$('#shareBtn').onclick = openShare;
+$('#shareClose').onclick = () => $('#share').classList.remove('show');
+$('#share').addEventListener('click', e => { if (e.target.id === 'share') $('#share').classList.remove('show'); });
+$('#cancelEdit').onclick = () => { editId = null; F = { type: null }; renderAll(); };
+$('#undoBtn').onclick = async () => { if (!D.log.length) return; const last = D.log[D.log.length - 1]; if (confirm('Undo: ' + last.desc + '?')) { await api('/api/undo', 'POST'); toast('Undone'); } };
+$('#flagBtn').onclick = () => api('/api/flag', 'POST', { on: !D.game.ui.flag });
+$('#setupBtn').onclick = openSetup;
+$('#closeSetup').onclick = () => $('#setup').classList.remove('show');
+$('#saveSetup').onclick = saveSetup;
+$('#newGame').onclick = async () => { if (confirm('Archive this game and start a new one with the same teams?')) { await saveSetup(); await api('/api/newgame', 'POST', { keepTeams: true }); toast('New game started'); } };
+$('#loadFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const txt = await f.text(); const r = await api('/api/import', 'POST', JSON.parse(txt)); toast(r.ok ? 'Game loaded' : r.error); };
+document.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => toast((await api('/api/board', 'POST', { board: b.dataset.b })).text));
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => {
+  let path = '/sd/' + b.dataset.f; const needsTeam = !['feature/last', 'feature/drive', 'feature/team', 'feature/next', 'feature/clear'].includes(b.dataset.f);
+  if (needsTeam) path += '?team=' + (b.dataset.f === 'feature/tackler' && fTeam === 'offense' ? 'defense' : fTeam);
+  toast(await api(path));
+});
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('#undoBtn').click(); return; }
+  const map = { r: 'run', p: 'pass', u: 'punt', k: 'kickoff', f: 'fg', x: 'pat', '2': 'two', n: 'penalty', t: 'timeout' };
+  if (map[e.key.toLowerCase()]) { pickType(map[e.key.toLowerCase()]); e.preventDefault(); }
+  if (e.key === 'Enter') { submit(); e.preventDefault(); }
+  if (e.key === 'Escape') { editId = null; F = { type: null }; renderAll(); }
+});
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>StatWoman — Stream Deck & NewBlue setup</title>
+<style>
+body{margin:0;background:#0f1420;color:#e9eef8;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 18px 60px}
+h1{margin:0 0 4px;font-size:26px}h2{margin:34px 0 8px;font-size:19px;border-bottom:1px solid #2c3854;padding-bottom:6px}h3{margin:20px 0 6px;font-size:15px;color:#ffcc33}
+p,li{color:#c9d3e6}code,.u{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:6px 0 14px}td,th{border-bottom:1px solid #2c3854;padding:7px 8px;text-align:left;vertical-align:top}th{color:#93a0bb;font-size:12px;text-transform:uppercase}
+.u{background:#0b0f19;border:1px solid #2c3854;border-radius:6px;padding:4px 7px;display:inline-block;word-break:break-all}
+button{font:inherit;font-size:12px;color:#111;background:#ffcc33;border:0;border-radius:6px;padding:4px 9px;cursor:pointer;margin-left:6px}
+.note{background:#171e2e;border:1px solid #2c3854;border-left:4px solid #ffcc33;border-radius:8px;padding:10px 14px;margin:10px 0}
+.mut{color:#93a0bb}a{color:#7fb2ff}
+select{font:inherit;background:#0b0f19;color:#e9eef8;border:1px solid #2c3854;border-radius:6px;padding:4px}
+</style>
+</head>
+<body><main>
+<h1>Stream Deck &amp; NewBlue setup</h1>
+<p class="mut">Every button below is a plain web address. Pressing it changes the game or the on-air data instantly — no window needs focus.
+Base address: <select id="base"></select> <span class="mut">(use <b>localhost</b> when the Stream Deck is on this computer; use the network address when it is on another one)</span></p>
+
+<div class="note"><b>Two ways to send a button press</b><br>
+1. <b>Built-in "Website" action</b> (Stream Deck › System › Website): paste the address and tick <i>Access in background</i> (called "GET request in background" in some versions) so no browser tab opens.<br>
+2. <b>API Ninja</b> (free, by BarRaider, in the Elgato Marketplace): Request type GET, paste the address. Its key can show the reply text, e.g. <i>"#11 CHARLIE TAAFFE: 12-18, 164 YDS"</i>.<br>
+Bitfocus Companion works too: use its Generic HTTP "GET" action.</div>
+
+<h2>1 · Graphic buttons (fill featured.csv)</h2>
+<p>These choose <b>whose stats</b> go into <code>featured.csv</code>. Pair each with your Captivate lower-third button in a Stream Deck <b>Multi Action</b>: first this address, then a short delay (0.3 s), then the button that animates the graphic in Captivate.</p>
+<table id="tFeature"></table>
+
+<h2>2 · Full-screen boards &amp; lower-third control</h2>
+<table id="tBoard"></table>
+
+<h2>3 · Game buttons</h2>
+<table id="tGame"></table>
+
+<h2>4 · Remote control of the entry app</h2>
+<p>Switch the tablet/laptop entry screen to a play type from the Stream Deck (handy if you keep one hand on the deck and one on the touchscreen).</p>
+<table id="tMode"></table>
+
+<h2>5 · StatWoman graphics (HTML)</h2>
+<p>Live, animated graphics in your team colors: scorebug, player lower third (with headshot), full-screen boards and an automatic TOUCHDOWN / FIELD GOAL banner. They are transparent 1920×1080 web pages, so they work anywhere that can show a web page: a browser input in Captivate (if your edition has one), vMix, OBS, Wirecast, TriCaster, or a second laptop output. The Stream Deck buttons above drive them and your Captivate data at the same time.</p>
+<table id="tGfx"></table>
+<p class="mut">Logos: drop <code>VHHS.png</code> into <code>assets/logos</code>. Headshots: <code>assets/headshots/VHHS/11.png</code>. They appear on the graphics, the booth screen and in the Captivate files (photo / logo columns hold the full file path for image fields).</p>
+
+<h2>6 · Booth screen</h2>
+<p>Open <span class="u"><span class="b"></span>/announcer</span> on the announcers' monitor or iPad. It updates live, shows who's on the field with today's lines, the current drive, talking points, rosters with bios and prep notes, and lets announcers send a graphic request that pops up on the stats screen. Add <code>?name=Color</code> to label requests from a specific announcer.</p>
+
+<h2>7 · NewBlue Captivate data sources</h2>
+<p>All files live in the <b>output</b> folder (<span class="u" id="outdir">…</span>) and are rewritten within a fraction of a second after every play. In Captivate add each as a <b>Spreadsheet (CSV)</b> data source and bind the columns below to your template fields. They are also served at <span class="u"><span class="b"></span>/data/&lt;file&gt;</span> for Captivate's JSON/XML reader or any other tool.</p>
+<table>
+<tr><th>File</th><th>Rows</th><th>Columns you will use</th></tr>
+<tr><td><code>scorebug.csv</code></td><td>1</td><td>home_abbr, home_score, home_to, home_to_dots, home_poss (●), away_… same, quarter, clock, down_distance, ball_on, situation, red_zone, flag, last_play</td></tr>
+<tr><td><code>featured.csv</code></td><td>1</td><td>show (1/0), title (#11 CHARLIE TAAFFE), name, first, last, number, pos, team_abbr, team_name, color, headline (RUSHING), line (12 CAR, 88 YDS, 1 TD), line2 (other categories), label1-4 / value1-4 (big-number boxes)</td></tr>
+<tr><td><code>team_stats.csv</code></td><td>17</td><td>stat, home, away — one row per category, made for a full-screen team comparison table</td></tr>
+<tr><td><code>team_stats_wide.csv</code></td><td>1</td><td>home_total_yds, away_total_yds, home_rush_yds, home_pass_yds, home_first_downs, home_third_down, home_top … (same keys for away)</td></tr>
+<tr><td><code>home_players.csv</code> / <code>away_players.csv</code></td><td>1 per player</td><td>number, name, pos, pass_cmp … rush_yds … tackles, sacks … plus ready-made pass_line, rush_line, rec_line, def_line, best_line</td></tr>
+<tr><td><code>leaders.csv</code></td><td>1</td><td>home_pass_name / _number / _line, home_rush_…, home_rec_…, home_def_…, and away_…</td></tr>
+<tr><td><code>drive.csv</code></td><td>1</td><td>team, plays, yards, start, result, summary (8 PLAYS, 65 YDS)</td></tr>
+<tr><td><code>scoring.csv</code></td><td>1 per score</td><td>quarter, clock, team, type, player, home_score, away_score</td></tr>
+<tr><td><code>plays.csv</code></td><td>1 per play</td><td>quarter, clock, offense, situation, spot, description</td></tr>
+<tr><td><code>last_play.txt</code></td><td>text</td><td>Last play description (for a ticker / crawl text source)</td></tr>
+<tr><td><code>game.json</code></td><td>JSON</td><td>Everything above in one file (for Captivate Broadcast's JSON reader)</td></tr>
+<tr><td><code>coachstats_import.csv</code></td><td>—</td><td>For your CoachStats game workbook after the game (see README)</td></tr>
+</table>
+<div class="note">Tip: in Captivate, point each spreadsheet source at the file in the output folder and turn on its auto-update / refresh option so changes show up live. Local CSV/XLSX and JSON/XML inputs are listed for Captivate Sport and Broadcast; check your edition's data inputs if a file type is missing.</div>
+
+<script>
+const S = (path, what, reply) => [path, what, reply || ''];
+const FEATURE = [
+  S('/sd/feature/last', 'Player from the last play (runner, receiver, sacker, interceptor, returner, kicker)'),
+  S('/sd/feature/carrier?team=offense', 'Last ball carrier / receiver for the offense'),
+  S('/sd/feature/qb?team=offense', 'Offense QB passing line'),
+  S('/sd/feature/rusher?team=offense', 'Offense leading rusher'),
+  S('/sd/feature/receiver?team=offense', 'Offense leading receiver'),
+  S('/sd/feature/tackler?team=defense', 'Defense leading tackler'),
+  S('/sd/feature/leader?team=home&cat=rush', 'Any leader: team = home | away | offense | defense, cat = pass | rush | rec | def'),
+  S('/sd/feature/player?team=home&num=11', 'A specific player (add &cat=rush|pass|rec|def|kick|punt|kr|pr to force a category)'),
+  S('/sd/feature/drive', 'Current (or last) drive: plays, yards, time, start'),
+  S('/sd/feature/team', 'Team comparison (total, rush, pass yards, first downs)'),
+  S('/sd/feature/next', 'Cycle: offense QB → rusher → receiver → defense tackler → team stats'),
+  S('/sd/feature/text?headline=INJURY%20UPDATE&line=Your%20text%20here', 'Custom text in the same lower third'),
+  S('/sd/feature/clear', 'Clear (featured.csv show = 0)'),
+];
+const BOARD = [
+  S('/sd/board/team', 'Full-screen team stats comparison'),
+  S('/sd/board/leaders', 'Full-screen game leaders, both teams'),
+  S('/sd/board/scoring', 'Full-screen scoring summary'),
+  S('/sd/board/drive', 'Full-screen current/last drive'),
+  S('/sd/board/matchup', 'Full-screen matchup (efficiency stats)'),
+  S('/sd/board/off', 'Take the full-screen board off'),
+  S('/sd/lower/out', 'Take the lower third off (same as feature/clear)'),
+  S('/sd/lower/in', 'Re-take the last lower third'),
+  S('/sd/request', 'Load the oldest booth request into the lower third'),
+];
+const GFX = [
+  S('/gfx', 'Everything in one source: scorebug, lower third, boards, score banner'),
+  S('/gfx?only=scorebug', 'Scorebug only (add &pos=top to put it at the top)'),
+  S('/gfx?only=lower', 'Lower third only (add &autohide=8 to remove it after 8 seconds)'),
+  S('/gfx?only=board', 'Full-screen boards only'),
+  S('/gfx?only=banner', 'TOUCHDOWN / FIELD GOAL / SAFETY banner only'),
+  S('/gfx?bg=00b140', 'Any of the above on a green background (chroma key) instead of transparent'),
+];
+const GAME = [
+  S('/sd/flag', 'Toggle the FLAG indicator on the scorebug (also: ?on=1 / ?on=0). Clears itself when you enter the penalty.'),
+  S('/sd/timeout?team=home', 'Charge a timeout (team = home | away)'),
+  S('/sd/timeout?team=away', 'Charge a timeout to the away team'),
+  S('/sd/undo', 'Undo the last entry'),
+  S('/sd/endq', 'End of quarter (handles halftime: timeouts reset, 2nd-half kickoff set)'),
+  S('/sd/status', 'Returns score / quarter / situation as text — put it on an API Ninja key'),
+  S('/sd/export', 'Write all files plus boxscore.txt to the output folder'),
+];
+const MODE = ['run', 'pass', 'punt', 'kickoff', 'fg', 'pat', 'two', 'penalty', 'timeout'].map(m => S('/sd/mode?type=' + m, 'Open the "' + m + '" form on every connected entry screen'));
+function draw() {
+  const base = document.getElementById('base').value;
+  document.querySelectorAll('.b').forEach(x => x.textContent = base);
+  for (const [id, list] of [['tFeature', FEATURE], ['tBoard', BOARD], ['tGame', GAME], ['tMode', MODE], ['tGfx', GFX]]) {
+    const t = document.getElementById(id);
+    t.innerHTML = '<tr><th style="width:52%">Button address</th><th>What it does</th></tr>' + list.map(([p, w]) => `<tr><td><span class="u">${base}${p}</span><button onclick="navigator.clipboard.writeText('${base}${p}');this.textContent='Copied'">Copy</button>${(id === 'tFeature' || id === 'tBoard' || p === '/sd/status') && p.startsWith('/sd/') ? `<button onclick="fetch('${p}').then(r=>r.text()).then(t=>this.textContent=t.slice(0,40))">Test</button>` : ''}</td><td>${w}</td></tr>`).join('');
+  }
+}
+fetch('/api/state').then(r => r.json()).then(d => {
+  const sel = document.getElementById('base');
+  [location.origin, ...d.addresses].filter((v, i, a) => a.indexOf(v) === i).forEach(a => sel.append(new Option(a, a)));
+  document.getElementById('outdir').textContent = d.outputDir;
+  sel.onchange = draw; draw();
+});
+</script>
+</main></body></html>

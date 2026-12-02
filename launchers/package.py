@@ -1,0 +1,38 @@
+import os, shutil, stat, zipfile, pathlib, plistlib
+SRC=pathlib.Path('/home/claude/statdeck'); L=pathlib.Path('/home/claude/launcher'); DIST=L/'dist'
+shutil.rmtree(DIST,ignore_errors=True); DIST.mkdir()
+PROG=['server.js','engine.js','update.js','version.json','public','sample-rosters.json','settings.json','assets','excel','README.md']
+def copy_prog(dst):
+    dst.mkdir(parents=True)
+    for n in PROG:
+        s=SRC/n
+        (shutil.copytree(s,dst/n) if s.is_dir() else shutil.copy2(s,dst/n))
+VERSION='1.0'
+# ---- Mac app bundle
+app=DIST/'mac'/'StatWoman.app'/'Contents'
+(app/'MacOS').mkdir(parents=True); (app/'Resources').mkdir()
+copy_prog(app/'Resources'/'app')
+shutil.copy2(L/'mac_launcher.sh',app/'MacOS'/'StatWoman'); os.chmod(app/'MacOS'/'StatWoman',0o755)
+shutil.copy2(L/'StatWoman.icns',app/'Resources'/'StatWoman.icns')
+plistlib.dump({'CFBundleName':'StatWoman','CFBundleDisplayName':'StatWoman','CFBundleExecutable':'StatWoman','CFBundleIdentifier':'com.statwoman.app',
+  'CFBundleIconFile':'StatWoman','CFBundlePackageType':'APPL','CFBundleShortVersionString':VERSION,'CFBundleVersion':VERSION,
+  'LSMinimumSystemVersion':'10.15','NSHighResolutionCapable':True,'NSDocumentsFolderUsageDescription':'StatWoman keeps your game, Captivate files, logos and headshots in Documents/StatWoman.'},open(app/'Info.plist','wb'))
+(DIST/'mac'/'Read me first.txt').write_text(open(L/'readme_mac.txt').read())
+# ---- Windows folder
+w=DIST/'win'/'StatWoman'
+copy_prog(w/'app'); shutil.copy2(L/'StatWoman.ico',w/'app'/'StatWoman.ico')
+shutil.copy2(L/'win_launcher.vbs',w/'StatWoman.vbs')
+(w/'Read me first.txt').write_text(open(L/'readme_win.txt').read().replace('\n','\r\n'))
+def zipdir(root, out):
+    with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(root.rglob('*')):
+            rel=p.relative_to(root)
+            if any(x in ('games','output') for x in rel.parts): continue
+            zi=zipfile.ZipInfo(str(rel)+('/' if p.is_dir() else ''), date_time=__import__('time').localtime()[:6])
+            mode=p.stat().st_mode
+            zi.external_attr=(stat.S_IMODE(mode)|(stat.S_IFDIR if p.is_dir() else stat.S_IFREG))<<16
+            if p.is_dir(): zi.external_attr|=0x10; z.writestr(zi,b'')
+            else: zi.compress_type=zipfile.ZIP_DEFLATED; z.writestr(zi,p.read_bytes())
+zipdir(DIST/'mac', '/home/claude/StatWoman-Mac.zip')
+zipdir(DIST/'win', '/home/claude/StatWoman-Windows.zip')
+print('ok')
