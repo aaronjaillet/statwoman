@@ -128,6 +128,7 @@ html{-webkit-text-size-adjust:100%}
 .share-card .qr svg{display:block;width:200px;height:200px}
 .share-card code{display:block;word-break:break-all;font-size:15px;color:var(--acc);margin-top:4px}
 
+button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -478,7 +479,7 @@ function renderForm() {
   const off = c.off, def = c.def;
   const t = F.type;
   const add = (...x) => x.forEach(n => n && f.append(n));
-  if (editId) add(el('div', { class: 'row', style: 'margin:10px 0' }, el('button', { onclick: async () => { if (confirm('Delete this play?')) { const id = editId; editId = null; F = { type: null }; await api('/api/play/' + id, 'DELETE'); toast('Deleted'); } } }, '🗑 Delete play'), el('span', { class: 'mut sm' }, 'Change anything below, then Save changes.')));
+  if (editId) add(el('div', { class: 'row', style: 'margin:10px 0' }, el('button', { onclick: e => tapTwice(e.currentTarget, 'Tap again to delete', async () => { const id = editId; editId = null; F = { type: null }; await api('/api/play/' + id, 'DELETE'); toast('Deleted'); }) }, '🗑 Delete play'), el('span', { class: 'mut sm' }, 'Change anything below, then Save changes.')));
   if (!t) { add(el('p', { class: 'mut' }, 'Pick a play type above (keyboard: R run, P pass, U punt, K kickoff, F field goal, X PAT, N penalty, T timeout).')); }
   if (t === 'run') {
     add(picker('p1', off, 'Ball carrier', 'rush'), pad('gain', 'Gain / loss (yards)', [-5, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20], { signed: true, td: () => Math.round(100 - startPos().o), endAt: { own: off, opp: def, start: startPos().o } }), tacklers(def), fumbleSec(off));
@@ -767,12 +768,18 @@ $('#shareBtn').onclick = openShare;
 $('#shareClose').onclick = () => $('#share').classList.remove('show');
 $('#share').addEventListener('click', e => { if (e.target.id === 'share') $('#share').classList.remove('show'); });
 $('#cancelEdit').onclick = () => { editId = null; F = { type: null }; renderAll(); };
-$('#undoBtn').onclick = async () => { if (!D.log.length) return; const last = D.log[D.log.length - 1]; if (confirm('Undo: ' + last.desc + '?')) { await api('/api/undo', 'POST'); toast('Undone'); } };
+// two-tap confirm inside the page (pop-up confirm boxes don't open in the Claude app)
+function tapTwice(btn, ask, action) {
+  if (btn.dataset.armed && Date.now() - Number(btn.dataset.armed) < 4000) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; btn.classList.remove('armed'); return action(); }
+  btn.dataset.label = btn.dataset.label || btn.textContent; btn.dataset.armed = Date.now(); btn.textContent = ask; btn.classList.add('armed');
+  clearTimeout(btn._t); btn._t = setTimeout(() => { delete btn.dataset.armed; btn.textContent = btn.dataset.label; btn.classList.remove('armed'); }, 4000);
+}
+$('#undoBtn').onclick = e => { if (!D.log.length) return; const last = D.log[D.log.length - 1]; tapTwice(e.currentTarget, 'Tap again to undo', async () => { await api('/api/undo', 'POST'); toast('Undone: ' + last.desc); }); };
 $('#flagBtn').onclick = () => api('/api/flag', 'POST', { on: !D.game.ui.flag });
 $('#setupBtn').onclick = openSetup;
 $('#closeSetup').onclick = () => $('#setup').classList.remove('show');
 $('#saveSetup').onclick = saveSetup;
-$('#newGame').onclick = async () => { if (confirm('Archive this game and start a new one with the same teams?')) { await saveSetup(); await api('/api/newgame', 'POST', { keepTeams: true }); toast('New game started'); } };
+$('#newGame').onclick = e => tapTwice(e.currentTarget, 'Tap again: archive this game and start a new one', async () => { await saveSetup(); await api('/api/newgame', 'POST', { keepTeams: true }); toast('New game started (same teams)'); });
 $('#loadFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; const txt = await f.text(); const r = await api('/api/import', 'POST', JSON.parse(txt)); toast(r.ok ? 'Game loaded' : r.error); };
 document.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => toast((await api('/api/board', 'POST', { board: b.dataset.b })).text));
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => {
