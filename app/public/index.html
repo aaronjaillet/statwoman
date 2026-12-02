@@ -657,6 +657,8 @@ function renderVersion() {
   if (vl) vl.innerHTML = `<b>StatWoman ${escV(v.current)}</b> · ` + (outdated ? `<span style="color:#ffd400">${escV(v.latest)} available: Quit and reopen StatWoman to update</span>` : v.latest ? '<span class="verok">✓ Up to date</span>' : '<span class="mut">couldn\'t check for updates (no internet)</span>');
   if (v.updatedFrom && isHost) { let shown = ''; try { shown = sessionStorage.getItem('sw-updated') || ''; } catch {} if (shown !== v.current) { toast(`Updated to StatWoman ${v.current}`); try { sessionStorage.setItem('sw-updated', v.current); } catch {} } }
 }
+// ask for a fresh update check when StatWoman is opened or brought back to the front on the broadcast computer
+if (isHost) { const ask = () => fetch('/api/checkupdate').catch(() => {}); setTimeout(ask, 2500); window.addEventListener('focus', ask); document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); }); }
 function renderAll() {
   $('#quitBtn').hidden = !(D && D.launcher && isHost);
   renderVersion();

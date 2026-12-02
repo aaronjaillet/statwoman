@@ -33,7 +33,7 @@ const SETTINGS_FILE = path.join(DATA, 'settings.json');
 
 // ---------------------------------------------------------------- version
 const VERSION = String((readJSON(path.join(ROOT, 'version.json'), {}) || {}).version || '');
-let latestVersion = null, updatedFrom = null;
+let latestVersion = null, updatedFrom = null, checkLatestNow = async () => {}, lastAsk = 0;
 try { const lv = path.join(DATA, 'last_version.txt'), prev = fs.existsSync(lv) ? fs.readFileSync(lv, 'utf8').trim() : ''; if (VERSION && prev && prev !== VERSION) updatedFrom = prev; if (VERSION) fs.writeFileSync(lv, VERSION); } catch {}
 const settings = Object.assign({ port: 8787, outputDir: 'output', gamesDir: 'games' }, readJSON(SETTINGS_FILE, {}));
 const PORT = Number(process.env.PORT || settings.port);
@@ -600,6 +600,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'DELETE') { game.plays.splice(idx, 1); changed('delete play'); return send(res, 200, { ok: true }); }
       if (req.method === 'POST') { const b = await body(req); const pl = Object.assign(b.play || b, { id: 'p' + nextId++ }); game.plays.splice(idx, 0, pl); changed('insert play'); return send(res, 200, { ok: true, id: pl.id }); }
     }
+    if (p === '/api/checkupdate') { if (Date.now() - lastAsk > 60000) { lastAsk = Date.now(); await checkLatestNow(); } return send(res, 200, { current: VERSION, latest: latestVersion }); }
     if (p === '/api/quit' && req.method === 'POST') {
       // only the computer running StatWoman can stop it (not the iPads)
       const ip = String(req.socket.remoteAddress || '');
@@ -690,13 +691,19 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   // look for a newer StatWoman on GitHub now and every 30 minutes (the launcher installs it on the next open)
-  const checkLatest = async () => {
-    try {
-      const r = await fetch('https://raw.githubusercontent.com/aaronjaillet/statwoman/main/app/version.json', { signal: AbortSignal.timeout(5000), headers: { 'Cache-Control': 'no-cache' } });
-      if (r.ok) { const v = String((await r.json()).version || ''); if (v && v !== latestVersion) { latestVersion = v; broadcast('state', payload()); } }
-    } catch {}
+  checkLatestNow = async () => {
+    // GitHub's API answers with the newest version right away; the raw file can lag up to 5 minutes
+    for (const [url, headers] of [['https://api.github.com/repos/aaronjaillet/statwoman/contents/app/version.json?ref=main', { Accept: 'application/vnd.github.raw', 'User-Agent': 'StatWoman' }],
+                                  ['https://raw.githubusercontent.com/aaronjaillet/statwoman/main/app/version.json', { 'Cache-Control': 'no-cache' }]]) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(5000), headers });
+        if (!r.ok) continue;
+        const v = String((await r.json()).version || '');
+        if (v) { if (v !== latestVersion) { latestVersion = v; broadcast('state', payload()); } return; }
+      } catch {}
+    }
   };
-  setTimeout(checkLatest, 1500).unref(); setInterval(checkLatest, 30 * 60 * 1000).unref();
+  setTimeout(checkLatestNow, 1500).unref(); setInterval(checkLatestNow, 5 * 60 * 1000).unref();
   server.listen(PORT, '0.0.0.0', () => {
     writeOutputs();
     if (VERSION) console.log('\n  StatWoman ' + VERSION + (updatedFrom ? ' (updated from ' + updatedFrom + ')' : ''));

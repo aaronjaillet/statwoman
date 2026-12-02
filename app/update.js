@@ -10,7 +10,10 @@ const zlib = require('zlib');
 
 const REPO = 'aaronjaillet/statwoman';
 const BRANCH = 'main';
-const VERSION_URL = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/app/version.json`;
+const VERSION_URLS = [
+  [`https://api.github.com/repos/${REPO}/contents/app/version.json?ref=${BRANCH}`, { Accept: 'application/vnd.github.raw' }], // newest right away
+  [`https://raw.githubusercontent.com/${REPO}/${BRANCH}/app/version.json`, {}],                                            // fallback (can lag 5 min)
+];
 const TARBALL_URL = `https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}`;
 
 const [bundled, userApp, resultFile] = process.argv.slice(2);
@@ -33,8 +36,8 @@ function finish(dir) {
   process.stdout.write(dir + '\n');
 }
 
-async function get(url, ms) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'User-Agent': 'StatWoman-updater', 'Cache-Control': 'no-cache' } });
+async function get(url, ms, extra = {}) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: Object.assign({ 'User-Agent': 'StatWoman-updater', 'Cache-Control': 'no-cache' }, extra) });
   if (!r.ok) throw new Error(url + ' -> HTTP ' + r.status);
   return Buffer.from(await r.arrayBuffer());
 }
@@ -63,8 +66,11 @@ async function main() {
   if (!bundled || !userApp) throw new Error('usage: node update.js <bundledAppDir> <userAppDir> [resultFile]');
   const current = readVer(pick());
   let remote;
-  try { remote = JSON.parse((await get(VERSION_URL, 4000)).toString('utf8')).version; }
-  catch (e) { log('no update check (offline?):', e.message); return finish(pick()); }
+  for (const [url, h] of VERSION_URLS) {
+    try { remote = JSON.parse((await get(url, 4000, h)).toString('utf8')).version; if (remote) break; }
+    catch (e) { log('version check failed:', e.message); }
+  }
+  if (!remote) { log('no update check (offline?)'); return finish(pick()); }
   if (!newer(remote, current)) { log('up to date', current); return finish(pick()); }
 
   log('updating', current, '->', remote);
