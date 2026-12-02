@@ -601,6 +601,40 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST') { const b = await body(req); const pl = Object.assign(b.play || b, { id: 'p' + nextId++ }); game.plays.splice(idx, 0, pl); changed('insert play'); return send(res, 200, { ok: true, id: pl.id }); }
     }
     if (p === '/api/checkupdate') { if (Date.now() - lastAsk > 60000) { lastAsk = Date.now(); await checkLatestNow(); } return send(res, 200, { current: VERSION, latest: latestVersion }); }
+    if (p === '/api/update-now' && req.method === 'POST') {
+      // one-click update from the broadcast computer: download the new version, start it, and hand over
+      const ip = String(req.socket.remoteAddress || '');
+      if (!LAUNCHER || !/^(::1|127\.|::ffff:127\.)/.test(ip)) return send(res, 403, { error: 'Only the broadcast computer can update StatWoman' });
+      const os = require('os'), cp = require('child_process');
+      const userApp = process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'StatWoman', 'app') : path.join(os.homedir(), 'Library', 'Application Support', 'StatWoman', 'app');
+      const resFile = path.join(DATA, 'update_result.txt');
+      try { fs.rmSync(resFile, { force: true }); } catch {}
+      cp.execFile(process.execPath, [path.join(ROOT, 'update.js'), ROOT, userApp, resFile], { timeout: 90000 }, (err, stdout, stderr) => {
+        let dir = ''; try { dir = fs.readFileSync(resFile, 'utf8').trim(); } catch {}
+        if (!dir || !fs.existsSync(path.join(dir, 'server.js'))) return send(res, 500, { error: 'Update failed: ' + String(stderr || err || '').slice(-300) });
+        const newV = String((readJSON(path.join(dir, 'version.json'), {}) || {}).version || '');
+        if (!newV || newV === VERSION) return send(res, 200, { ok: false, message: 'Already on the newest version (' + VERSION + ')' });
+        send(res, 200, { ok: true, version: newV });
+        try { save(); } catch {}
+        console.log('Updating to ' + newV + ': handing over to the new version');
+        // free the port first (close live connections), then start the new version and step aside
+        let started = false;
+        const start = () => {
+          if (started) return; started = true;
+          const child = cp.spawn(process.execPath, ['server.js'], { cwd: dir, env: process.env, detached: true, stdio: 'ignore', windowsHide: true });
+          child.unref();
+          setTimeout(() => process.exit(0), 300);
+        };
+        setTimeout(() => {
+          for (const c of clients) { try { c.end(); } catch {} }
+          clients.clear && clients.clear();
+          server.close(start);
+          if (server.closeAllConnections) server.closeAllConnections();
+          setTimeout(start, 2000);
+        }, 300);
+      });
+      return;
+    }
     if (p === '/api/quit' && req.method === 'POST') {
       // only the computer running StatWoman can stop it (not the iPads)
       const ip = String(req.socket.remoteAddress || '');
@@ -704,6 +738,9 @@ if (require.main === module) {
     }
   };
   setTimeout(checkLatestNow, 1500).unref(); setInterval(checkLatestNow, 5 * 60 * 1000).unref();
+  // after a one-click update the old copy is still closing: wait for the port instead of failing
+  let listenTries = 0;
+  server.on('error', e => { if (e.code === 'EADDRINUSE' && listenTries++ < 40) setTimeout(() => server.listen(PORT, '0.0.0.0'), 250); else { console.error(e.message); process.exit(1); } });
   server.listen(PORT, '0.0.0.0', () => {
     writeOutputs();
     if (VERSION) console.log('\n  StatWoman ' + VERSION + (updatedFrom ? ' (updated from ' + updatedFrom + ')' : ''));
