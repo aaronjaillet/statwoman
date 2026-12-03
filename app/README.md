@@ -67,7 +67,7 @@ Open **http://<laptop>:8787/announcer** on the announcers' own monitor, laptop o
 - **Current drive:** plays, yards, time and every play in the drive
 - **Talking points** written automatically, e.g. "VHHS has scored 16 straight points", third-down rate, red zone, longest play, drive results
 - Tabs for team stats, full rosters, scoring and drives. Tap any player for their full line and bio, plus a **prep note** that's saved for the whole crew.
-- **Ask the producer for a graphic:** the request pops up on the stats screen under *Booth requests*. Tap **Load** to put it in the lower third, or use the Stream Deck `/sd/request` button.
+- **Ask the producer for a graphic:** tap **📺 Request graphic** in the situation bar to ask for any graphic: a player (best line, passing, rushing, receiving, defense, returns or kicking), a team's passing, rushing, receiving or tackles leader, the team stats or current drive lower third, any full-screen board, or your own text. You can also ask from a player's card. Requests pop up on the stats screen under *Booth requests*; tap **Load** to put one on air, or use the Stream Deck `/sd/request` button. Add `?name=Color` to the booth address so the stats desk sees who asked; you can withdraw your own requests until they're loaded.
 - **Booth notes** (storylines, pronunciations) are shared by everyone.
 
 Add year, height, weight and a note to each roster line in Setup (`11, Charlie Taaffe, QB, Sr., 6-1, 190, Committed to UAB`) and they show up on the booth screen and the graphics.

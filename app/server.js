@@ -461,6 +461,41 @@ function describeFeatured() {
   if (!f.show) return 'Graphic cleared';
   return `${f.title || f.headline}: ${f.line}`.slice(0, 120);
 }
+// ---------- booth requests: any graphic the booth asks for waits in the stats operator's list until it's loaded
+const REQ_CAT = { auto: 'Player', pass: 'Passing', rush: 'Rushing', rec: 'Receiving', def: 'Defense', kick: 'Kicking', punt: 'Punting', kr: 'Kick returns', pr: 'Punt returns' };
+const LEADER_CAT = { pass: 'passing leader', rush: 'rushing leader', rec: 'receiving leader', def: 'tackles leader' };
+const BOARD_NAME = { team: 'Team stats board', leaders: 'Game leaders board', scoring: 'Scoring board', drive: 'Drive board', matchup: 'Matchup board' };
+function makeRequest(b) {
+  const A = s => cap(game.teams[s].abbr);
+  const side = b.side === 'away' ? 'away' : 'home';
+  const type = b.type || (b.num !== undefined ? 'player' : '');
+  const base = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 5), type, from: String(b.from || 'Booth').slice(0, 30), at: Date.now() };
+  if (type === 'player') {
+    if (b.num === undefined || b.num === '') return null;
+    const r = rosterEntry(side, b.num), cat = REQ_CAT[b.cat] ? b.cat : 'auto';
+    return Object.assign(base, { side, num: String(b.num), cat, key: `p|${side}|${b.num}`, label: `${A(side)} #${E.dn(b.num)} ${r.name || ''}`.trim() + (cat === 'auto' ? '' : ` · ${REQ_CAT[cat]}`) });
+  }
+  if (type === 'leader') { const cat = LEADER_CAT[b.cat] ? b.cat : 'rush'; return Object.assign(base, { side, cat, key: `l|${side}|${cat}`, label: `${A(side)} ${LEADER_CAT[cat]}` }); }
+  if (type === 'team') return Object.assign(base, { key: 't', label: 'Team stats lower third' });
+  if (type === 'drive') return Object.assign(base, { key: 'd', label: 'Current drive lower third' });
+  if (type === 'board') { if (!BOARD_NAME[b.board]) return null; return Object.assign(base, { board: b.board, key: `b|${b.board}`, label: BOARD_NAME[b.board] }); }
+  if (type === 'text') {
+    const title = String(b.title || '').slice(0, 60), line = String(b.line || '').slice(0, 120), headline = String(b.headline || '').slice(0, 40);
+    if (!title && !line) return null;
+    return Object.assign(base, { title, line, headline, key: 'x|' + title + '|' + line, label: `Text: ${title || line}`.slice(0, 70) });
+  }
+  return null;
+}
+function loadRequest(r) {
+  const t = r.type || 'player';
+  if (t === 'player') return setFeatured({ mode: 'player', side: r.side, num: r.num, cat: r.cat || 'auto' }, 'load request');
+  if (t === 'leader') return featureLeader(r.side, r.cat) || `No ${LEADER_CAT[r.cat] || 'leader'} yet`;
+  if (t === 'team') return setFeatured({ mode: 'team' }, 'load request');
+  if (t === 'drive') return setFeatured({ mode: 'drive' }, 'load request');
+  if (t === 'board') return setBoard(r.board);
+  if (t === 'text') return setFeatured({ mode: 'text', title: r.title, headline: r.headline || '', line: r.line, line2: '' }, 'load request');
+  return 'Unknown request';
+}
 function featureLeader(side, cat) {
   const L = E.leaders(R, side)[cat];
   if (!L) return null;
@@ -529,7 +564,7 @@ function streamDeck(cmd, q) {
       const r = (game.ui.requests || [])[0];
       if (!r) return 'No announcer requests';
       game.ui.requests.shift();
-      return setFeatured({ mode: 'player', side: r.side, num: r.num, cat: r.cat || 'auto' }, 'load request');
+      return loadRequest(r);
     }
     case 'undo': {
       const last = R.log[R.log.length - 1];
@@ -645,20 +680,19 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/feature' && req.method === 'POST') { const b = await body(req); return send(res, 200, { ok: true, text: setFeatured(b, 'feature (app)') }); }
     if (p === '/api/board' && req.method === 'POST') { const b = await body(req); return send(res, 200, { ok: true, text: setBoard(b.board) }); }
     if (p === '/api/request' && req.method === 'POST') {
-      const b = await body(req);
-      const side = b.side === 'away' ? 'away' : 'home';
-      const r = rosterEntry(side, b.num);
-      game.ui.requests = (game.ui.requests || []).filter(x => !(x.side === side && String(x.num) === String(b.num)));
-      game.ui.requests.push({ id: 'r' + Date.now(), side, num: String(b.num), cat: b.cat || 'auto', from: b.from || 'Booth', label: `${cap(game.teams[side].abbr)} #${E.dn(b.num)} ${r.name || ''}`.trim(), at: Date.now() });
-      game.ui.requests = game.ui.requests.slice(-8);
+      const r = makeRequest(await body(req));
+      if (!r) return send(res, 200, { ok: false, error: 'Nothing to request' });
+      game.ui.requests = (game.ui.requests || []).filter(x => (x.key || `p|${x.side}|${x.num}`) !== r.key);
+      game.ui.requests.push(r);
+      game.ui.requests = game.ui.requests.slice(-12);
       changed('announcer request');
-      return send(res, 200, { ok: true });
+      return send(res, 200, { ok: true, id: r.id });
     }
     if (p.startsWith('/api/request/') && (req.method === 'DELETE' || req.method === 'POST')) {
       const id = p.split('/')[3];
       const r = (game.ui.requests || []).find(x => x.id === id);
       game.ui.requests = (game.ui.requests || []).filter(x => x.id !== id);
-      if (r && req.method === 'POST') return send(res, 200, { ok: true, text: setFeatured({ mode: 'player', side: r.side, num: r.num, cat: r.cat }, 'load request') });
+      if (r && req.method === 'POST') return send(res, 200, { ok: true, text: loadRequest(r) });
       changed('dismiss request');
       return send(res, 200, { ok: true });
     }

@@ -165,6 +165,24 @@ body.tablet .sv button{padding:6px 12px;min-height:36px;border-radius:8px;border
 body.tablet .sv button.on{background:#2a3555;color:#fff}
 body.tablet .conn{bottom:2px;right:6px}
 
+/* booth graphic requests */
+.reqbtn{font:600 14px Oswald;letter-spacing:.06em;text-transform:uppercase;background:var(--acc);color:#111;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;white-space:nowrap;margin-left:auto}
+.rq{padding:18px 20px 22px}
+.rq .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rq h3{margin:0;font:700 22px Oswald;letter-spacing:.04em;text-transform:uppercase}
+.rq h4{margin:16px 0 6px;font:700 13px Oswald;letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
+.rq .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rq .opts{display:flex;flex-wrap:wrap;gap:6px}
+.rq .opts .btn{font-size:12.5px}
+.rq .teamh{font:700 12px Oswald;letter-spacing:.08em;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.rq .teamh i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.rq .pl{display:flex;flex-wrap:wrap;gap:5px;max-height:190px;overflow:auto}
+.rq .pl button{background:#151c2d;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;cursor:pointer;font-size:13px}
+.rq .pl button.on{background:var(--acc);border-color:var(--acc);color:#111}
+.rq .pl button.pl2{border-color:#6b5a2a}
+.rq input{background:#0b101c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:15px Inter;-webkit-user-select:text;user-select:text}
+.rq .wait{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media (max-width:700px){ .rq .grid2{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -255,6 +273,7 @@ function render() {
   $('#board').innerHTML = team('away') + `<div class="mid"><div class="q">${esc(sb.quarter)}</div><div class="clk">${esc(sb.clock || '—')}</div></div>` + team('home');
   const lp = D.log[D.log.length - 1];
   $('#sitbar').innerHTML = `<div class="dd">${esc(sb.situation)}</div>${sb.red_zone ? '<span class="chip rz">Red zone</span>' : ''}${sb.flag ? '<span class="chip flag">Flag</span>' : ''}<div class="lastplay">${lp ? '<b style="color:var(--mute);font-weight:600">LAST:</b> ' + esc(lp.desc) : 'Waiting for kickoff'}</div>`;
+  $('#sitbar').insertAdjacentHTML('beforeend', `<button class="reqbtn" onclick="openReq()">📺 Request graphic${myWaiting() ? ` · ${myWaiting()} waiting` : ''}</button>`);
 
   // offense / defense
   const off = st.phase === 'kickoff' ? other(st.kicker) : st.poss, def = other(off);
@@ -285,7 +304,7 @@ function render() {
   renderTab();
   if (!notesDirty) $('#notes').value = (D.game.ui.notes || {}).game || '';
   if (document.body.classList.contains('tablet')) tabletExtras(off, def);
-  if (openPlayer) openP(openPlayer.side, openPlayer.num, true);
+  if (openPlayer) openP(openPlayer.side, openPlayer.num, true); else if (RQ.open) drawReq();
 }
 
 function talkingPoints() {
@@ -407,7 +426,42 @@ window.openP = (side, num, refresh) => {
     </div>`;
   $('#ov').classList.add('show');
 };
-window.closeP = () => { openPlayer = null; $('#ov').classList.remove('show'); };
+window.closeP = () => { openPlayer = null; RQ.open = false; $('#ov').classList.remove('show'); };
+// ---------- request any graphic: it waits in the stats operator's list until they put it on air
+let RQ = { open: false, side: 'home', num: null };
+const myWaiting = () => (D.game.ui.requests || []).filter(r => r.from === booth).length;
+window.openReq = () => { openPlayer = null; RQ.open = true; drawReq(); $('#ov').classList.add('show'); };
+window.sendReq = async body => {
+  const r = await (await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ from: booth }, body)) })).json();
+  toast(r.ok ? 'Sent to the stats/graphics operator' : (r.error || 'Could not send that'));
+};
+window.rqPick = (s, id) => { RQ.side = s; RQ.num = id; drawReq(); };
+window.rqPlayer = cat => { if (!RQ.num) return toast('Pick a player first'); sendReq({ type: 'player', side: RQ.side, num: RQ.num, cat }); };
+window.rqText = () => { const title = $('#rqTitle').value.trim(), line = $('#rqLine').value.trim(); if (!title && !line) return toast('Type a title or a line'); sendReq({ type: 'text', title, line }); $('#rqTitle').value = ''; $('#rqLine').value = ''; };
+window.rqCancel = async id => { await fetch('/api/request/' + id, { method: 'DELETE' }); toast('Request withdrawn'); };
+function drawReq() {
+  if (!RQ.open || !D) return;
+  const keep = ['rqTitle', 'rqLine'].map(id => { const e = document.getElementById(id); return e ? e.value : ''; });
+  const P = (s, id) => (D.players[s] || {})[id];
+  const lastName = (s, id) => { const r = (T(s).roster || []).find(x => pid(x) === id); return r && r.name ? r.name.trim().split(/\s+/).pop() : ''; };
+  const plist = s => (T(s).roster || []).map(pid).sort((a, b) => Number(dn(a)) - Number(dn(b)) || a.localeCompare(b)).map(id => `<button class="${RQ.side === s && RQ.num === id ? 'on' : ''} ${P(s, id) ? 'pl2' : ''}" onclick="rqPick('${s}','${esc(id)}')">#${esc(dn(id))} ${esc(lastName(s, id))}</button>`).join('');
+  const leaders = s => `<div><div class="teamh"><i style="background:${col(s)}"></i>${ab(s)}</div><div class="opts">${[['pass', 'Passing leader'], ['rush', 'Rushing leader'], ['rec', 'Receiving leader'], ['def', 'Tackles leader']].map(([c, l]) => `<button class="btn" onclick="sendReq({type:'leader',side:'${s}',cat:'${c}'})">${l}</button>`).join('')}</div></div>`;
+  const CATS = [['auto', 'Best line'], ['pass', 'Passing'], ['rush', 'Rushing'], ['rec', 'Receiving'], ['def', 'Defense'], ['kr', 'Kick returns'], ['pr', 'Punt returns'], ['kick', 'Kicking'], ['punt', 'Punting']];
+  const BOARDS = [['team', 'Team stats'], ['matchup', 'Matchup'], ['leaders', 'Game leaders'], ['scoring', 'Scoring'], ['drive', 'Drive']];
+  const waiting = D.game.ui.requests || [];
+  $('#dr').innerHTML = `<div class="rq"><div class="hd"><div><h3>Request a graphic</h3><div style="color:var(--mute);margin-top:4px">It goes to the stats desk, who puts it on air.${booth !== 'Booth' ? ` Sent as <b>${esc(booth)}</b>.` : ''}</div></div><button class="btn" onclick="closeP()">Close</button></div>
+    <h4>Player graphic</h4>
+    <div class="grid2">${['away', 'home'].map(s => `<div><div class="teamh"><i style="background:${col(s)}"></i>${ab(s)}</div><div class="pl">${plist(s)}</div></div>`).join('')}</div>
+    <div class="opts" style="margin-top:8px"><span style="color:var(--mute);font-size:13px;align-self:center">${RQ.num ? `#${esc(dn(RQ.num))} ${esc(lastName(RQ.side, RQ.num))}:` : 'Pick a player, then:'}</span>${CATS.map(([c, l], i) => `<button class="btn ${i ? '' : 'on'}" onclick="rqPlayer('${c}')">${l}</button>`).join('')}</div>
+    <h4>Leaders</h4><div class="grid2">${leaders('away')}${leaders('home')}</div>
+    <h4>Lower thirds</h4><div class="opts"><button class="btn" onclick="sendReq({type:'team'})">Team stats</button><button class="btn" onclick="sendReq({type:'drive'})">Current drive</button></div>
+    <h4>Full-screen boards</h4><div class="opts">${BOARDS.map(([b, l]) => `<button class="btn" onclick="sendReq({type:'board',board:'${b}'})">${l}</button>`).join('')}</div>
+    <h4>Your own text</h4><div class="opts"><input id="rqTitle" placeholder="Title (SENIOR NIGHT)" maxlength="60" aria-label="Title" style="flex:1;min-width:160px"><input id="rqLine" placeholder="Line (Honoring 24 seniors)" maxlength="120" aria-label="Line" style="flex:2;min-width:200px"><button class="btn" onclick="rqText()">Send</button></div>
+    <h4>Waiting on the stats desk</h4>
+    ${waiting.length ? waiting.map(r => `<div class="wait"><span style="flex:1">${esc(r.label)}</span><span style="color:var(--mute);font-size:12px">${esc(r.from)}</span>${r.from === booth ? `<button class="btn" style="padding:4px 9px" onclick="rqCancel('${r.id}')">Withdraw</button>` : ''}</div>`).join('') : '<div style="color:var(--mute);font-size:14px">Nothing waiting. Requests disappear here once the stats desk loads them.</div>'}
+  </div>`;
+  ['rqTitle', 'rqLine'].forEach((id, i) => { if (keep[i]) $('#' + id).value = keep[i]; });
+}
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeP(); });
 window.requestG = async (side, num, cat) => { await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side, num, cat, from: booth }) }); toast('Sent to the stats/graphics operator'); };
 window.saveNote = async (side, num) => { await fetch('/api/playernote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side, num, note: $('#pnote').value }) }); toast('Note saved'); };
