@@ -268,6 +268,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       <label class="f">Quarter length (min)<input id="cfgQ" type="number" style="width:90px"></label>
       <label class="f">Opening kickoff by<select id="cfgKick"><option value="home">Home</option><option value="away">Away</option></select></label>
       <label class="f">Your team (CoachStats export)<select id="cfgOurs"><option value="home">Home</option><option value="away">Away</option></select></label>
+      <label class="f">Game title under the scorebug<input id="cfgTitle" type="text" maxlength="60" placeholder="Region 6A-6 · Homecoming" style="width:260px"></label>
       <label class="f">Sacks count as<select id="cfgSack"><option value="1">Rushing (NFHS/NCAA)</option><option value="0">Passing (NFL)</option></select></label>
     </div>
     <div class="row">
@@ -806,14 +807,14 @@ function openSetup() {
   $('#setHome').innerHTML = ''; $('#setAway').innerHTML = '';
   $('#setHome').append(teamForm('home')); $('#setAway').append(teamForm('away'));
   const c = D.game.config;
-  $('#cfgQ').value = c.qlen; $('#cfgKick').value = c.openingKicker; $('#cfgOurs').value = c.ourTeam || 'home'; $('#cfgSack').value = c.sackAsRush === false ? '0' : '1';
+  $('#cfgQ').value = c.qlen; $('#cfgKick').value = c.openingKicker; $('#cfgOurs').value = c.ourTeam || 'home'; $('#cfgSack').value = c.sackAsRush === false ? '0' : '1'; $('#cfgTitle').value = c.title || '';
   $('#setupInfo').innerHTML = `NewBlue output folder: <b>${D.outputDir}</b><br>Open the entry app on another device at: ${D.addresses.map(a => `<b>${a}</b>`).join(' · ')}`;
   $('#setup').classList.add('show');
 }
 async function saveSetup() {
   const teams = {};
   for (const s of ['home', 'away']) teams[s] = { name: $('#' + s + 'Name').value.trim(), abbr: $('#' + s + 'Abbr').value.trim().toUpperCase(), short: $('#' + s + 'Short').value.trim().toUpperCase(), color: $('#' + s + 'Color').value, color2: $('#' + s + 'Color2').value, roster: parseRoster($('#' + s + 'Roster').value) };
-  await api('/api/setup', 'POST', { teams, config: { qlen: Number($('#cfgQ').value) || 12, openingKicker: $('#cfgKick').value, ourTeam: $('#cfgOurs').value, sackAsRush: $('#cfgSack').value === '1' } });
+  await api('/api/setup', 'POST', { teams, config: { qlen: Number($('#cfgQ').value) || 12, openingKicker: $('#cfgKick').value, ourTeam: $('#cfgOurs').value, sackAsRush: $('#cfgSack').value === '1', title: $('#cfgTitle').value.trim() } });
   toast('Setup saved'); $('#setup').classList.remove('show');
 }
 

@@ -1,13 +1,15 @@
 import os, shutil, stat, zipfile, pathlib, plistlib
-SRC=pathlib.Path('/home/claude/statdeck'); L=pathlib.Path('/home/claude/launcher'); DIST=L/'dist'
-shutil.rmtree(DIST,ignore_errors=True); DIST.mkdir()
+# paths come from this repo: app/ is the program, launchers/ the launchers, download/ gets the zips
+REPO=pathlib.Path(__file__).resolve().parent.parent
+SRC=REPO/'app'; L=REPO/'launchers'; OUTDIR=REPO/'download'
+import tempfile; DIST=pathlib.Path(tempfile.mkdtemp(prefix='statwoman-pkg-'))
 PROG=['server.js','engine.js','update.js','version.json','public','sample-rosters.json','settings.json','assets','excel','README.md']
 def copy_prog(dst):
     dst.mkdir(parents=True)
     for n in PROG:
         s=SRC/n
         (shutil.copytree(s,dst/n) if s.is_dir() else shutil.copy2(s,dst/n))
-VERSION='1.0'
+import json; VERSION=json.load(open(SRC/'version.json'))['version']
 # ---- Mac app bundle
 app=DIST/'mac'/'StatWoman.app'/'Contents'
 (app/'MacOS').mkdir(parents=True); (app/'Resources').mkdir()
@@ -33,6 +35,8 @@ def zipdir(root, out):
             zi.external_attr=(stat.S_IMODE(mode)|(stat.S_IFDIR if p.is_dir() else stat.S_IFREG))<<16
             if p.is_dir(): zi.external_attr|=0x10; z.writestr(zi,b'')
             else: zi.compress_type=zipfile.ZIP_DEFLATED; z.writestr(zi,p.read_bytes())
-zipdir(DIST/'mac', '/home/claude/StatWoman-Mac.zip')
-zipdir(DIST/'win', '/home/claude/StatWoman-Windows.zip')
-print('ok')
+OUTDIR.mkdir(exist_ok=True)
+zipdir(DIST/'mac', OUTDIR/'StatWoman-Mac.zip')
+zipdir(DIST/'win', OUTDIR/'StatWoman-Windows.zip')
+shutil.rmtree(DIST,ignore_errors=True)
+print('built', VERSION)
