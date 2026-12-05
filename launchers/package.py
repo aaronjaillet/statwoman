@@ -3,7 +3,8 @@ import os, shutil, stat, zipfile, pathlib, plistlib
 REPO=pathlib.Path(__file__).resolve().parent.parent
 SRC=REPO/'app'; L=REPO/'launchers'; OUTDIR=REPO/'download'
 import tempfile; DIST=pathlib.Path(tempfile.mkdtemp(prefix='statwoman-pkg-'))
-PROG=['server.js','engine.js','update.js','version.json','public','sample-rosters.json','settings.json','assets','excel','README.md']
+# every .js/.json/.md in app/ (so a new module like fanlink.js is never left out), plus the folders
+PROG=sorted({f.name for f in SRC.iterdir() if f.suffix in ('.js','.json','.md')} | {'public','assets','excel'})
 def copy_prog(dst):
     dst.mkdir(parents=True)
     for n in PROG:
