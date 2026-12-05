@@ -69,6 +69,7 @@ let R = E.replay(game);
 let saveTimer = null;
 function changed(reason) {
   R = E.replay(game);
+  fanCache = null;
   broadcast('state', payload());
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { save(); writeOutputs(); }, 60);
@@ -443,9 +444,120 @@ function payload() {
     state: R.state, team: R.team, players: R.players, log: R.log, drives: R.drives, currentDrive: R.currentDrive, scoring: R.scoring,
     featured: featuredData(), scorebug: scorebug(), leaders: leadersRow(), lastTouch: R.lastTouch, lastFeatured: R.lastFeatured,
     outputDir: OUT, launcher: LAUNCHER, version: { current: VERSION, latest: latestVersion, updatedFrom }, addresses: addresses(), photos: photosMap(), photoFiles: photoFilesMap(), logos: { home: logoFor('home').url, away: logoFor('away').url },
-    teamRows: TEAM_ROWS.map(([label, f]) => ({ stat: label, home: f(R.team.home), away: f(R.team.away) })),
+    fanLink: Object.assign({}, fan.status), teamRows: TEAM_ROWS.map(([label, f]) => ({ stat: label, home: f(R.team.home), away: f(R.team.away) })),
   };
 }
+// ---------------------------------------------------------------- past games, printable box score, fan page
+const crypto = require('crypto');
+// Run fn with an archived game swapped in for the current one (synchronous, so nothing else runs in between).
+function withGame(g, fn) {
+  const sg = game, sR = R;
+  try {
+    game = Object.assign(defaultGame(), g);
+    game.ui = Object.assign(defaultGame().ui, g.ui || {});
+    for (const side of ['home', 'away']) E.assignIds(game.teams[side]);
+    R = E.replay(game);
+    return fn();
+  } finally { game = sg; R = sR; }
+}
+function pastGameFile(name) {
+  const f = path.basename(String(name || ''));
+  if (!/\.json$/i.test(f) || f === 'current.json') return null;
+  const fp = path.join(GAMES, f);
+  return fs.existsSync(fp) ? fp : null;
+}
+function readPastGame(name) { const fp = pastGameFile(name); if (!fp) return null; try { const g = JSON.parse(fs.readFileSync(fp, 'utf8')); return g && g.teams && Array.isArray(g.plays) ? g : null; } catch { return null; } }
+const pastCache = new Map();
+function pastGames() {
+  const out = [];
+  let files = [];
+  try { files = fs.readdirSync(GAMES).filter(f => f.endsWith('.json') && f !== 'current.json'); } catch {}
+  for (const f of files) {
+    const fp = path.join(GAMES, f);
+    try {
+      const mtime = fs.statSync(fp).mtimeMs, c = pastCache.get(f);
+      if (c && c.mtime === mtime) { out.push(c.info); continue; }
+      const g = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      if (!g || !g.teams || !Array.isArray(g.plays)) continue;
+      const info = withGame(g, () => ({
+        file: f, date: g.created || new Date(mtime).toISOString(), plays: g.plays.length,
+        away: game.teams.away.name, awayAbbr: game.teams.away.abbr, home: game.teams.home.name, homeAbbr: game.teams.home.abbr,
+        awayScore: R.state.score.away, homeScore: R.state.score.home, final: !!R.state.final, status: scorebug().quarter,
+      }));
+      pastCache.set(f, { mtime, info }); out.push(info);
+    } catch {}
+  }
+  return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+function printData() {
+  const T = game.teams, s = R.state, sb = scorebug();
+  const team = side => ({
+    name: T[side].name, abbr: T[side].abbr, color: T[side].color || '#333', logo: logoFor(side).url, score: s.score[side], q: R.team[side].q,
+    players: playerRows(side).filter(r => r.pass_att || r.rush_att || r.rec || r.targets || r.tackles || Number(r.sacks) || r.ints || r.pbu || r.ff || r.fr || r.fga || r.pata || r.punts || r.kr || r.pr),
+  });
+  return {
+    away: team('away'), home: team('home'), final: !!s.final, status: s.final ? 'Final' : [sb.quarter, sb.clock].filter(Boolean).join(' · '),
+    date: game.created || '', printed: new Date().toISOString(),
+    teamRows: TEAM_ROWS.map(([label, f]) => [label, f(R.team.away), f(R.team.home)]),
+    scoring: R.scoring.map(x => ({ q: x.q, clock: x.clock, team: T[x.team].abbr, side: x.team, label: x.label, who: x.who, away: x.away, home: x.home })),
+  };
+}
+// What fans see: the scorebug, scoring, team stats, player stats and play-by-play. Never booth notes, player notes,
+// announcer requests, settings or anything that can change the game.
+let fanCache = null;
+function fanData() {
+  if (fanCache) return fanCache;
+  const T = game.teams, sb = scorebug();
+  const pr = side => playerRows(side).map(r => ({ n: r.number, name: r.name, pos: r.pos,
+    pass: r.pass_att ? { c: r.pass_cmp, a: r.pass_att, y: r.pass_yds, td: r.pass_td, int: r.pass_int } : null,
+    rush: r.rush_att ? { a: r.rush_att, y: r.rush_yds, td: r.rush_td, lng: r.rush_lng } : null,
+    rec: r.rec ? { r: r.rec, y: r.rec_yds, td: r.rec_td, lng: r.rec_lng } : null,
+    def: r.tackles || Number(r.sacks) || r.ints || r.ff || r.fr || r.pbu ? { t: r.tackles, tfl: r.tfl, sk: r.sacks, int: r.ints, pbu: r.pbu, ff: r.ff, fr: r.fr } : null,
+  })).filter(x => x.pass || x.rush || x.rec || x.def);
+  const team = side => ({ name: T[side].name, abbr: T[side].abbr, color: T[side].color || '#333', logo: logoFor(side).url ? '/logo/' + side + '?v=' + encodeURIComponent(path.basename(logoFor(side).file)) : '', score: sb[side + '_score'], to: sb[side + '_to'], poss: !!sb[side + '_poss'], q: R.team[side].q, players: pr(side) });
+  const data = {
+    away: team('away'), home: team('home'), quarter: sb.quarter, clock: sb.clock, final: !!R.state.final, situation: sb.final ? '' : sb.situation, dd: sb.down_distance, ballOn: sb.ball_on, redZone: !!sb.red_zone, flag: !!sb.flag,
+    teamStats: TEAM_ROWS.map(([label, f]) => [label, f(R.team.away), f(R.team.home)]),
+    scoring: R.scoring.map(x => ({ q: x.q, clock: x.clock, side: x.team, label: x.label, who: x.who, away: x.away, home: x.home })),
+    plays: R.log.filter(l => !['note', 'adjust', 'spot', 'kickset'].includes(l.type)).slice(-200).reverse().map(l => ({ q: l.q, clock: l.clock, side: l.off || '', dd: l.dd || '', spot: l.spot || '', desc: l.desc, home: l.home, away: l.away, sc: l.scored ? 1 : 0 })),
+  };
+  const body = JSON.stringify(data);
+  fanCache = { body, etag: '"' + crypto.createHash('sha1').update(body).digest('base64').slice(0, 20) + '"' };
+  return fanCache;
+}
+function sendFanData(req, res) {
+  const f = fanData();
+  const h = { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ETag: f.etag, 'X-Now': String(Date.now()), 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'X-Now, ETag' };
+  if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
+  res.writeHead(200, h); res.end(f.body);
+}
+function sendFanLogo(res, side) {
+  const l = (side === 'home' || side === 'away') ? logoFor(side) : null;
+  if (!l || !l.file || !fs.existsSync(l.file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(l.file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
+  res.end(fs.readFileSync(l.file));
+}
+// The fan-only server: this computer only (127.0.0.1); cloudflared connects to it and gives it a public address.
+// PORT + 10 (8797) so it never collides with Courtside Stat Desk (8788/8789) on the same computer.
+let FAN_PORT = PORT + 10;
+const FAN_FILES = { '/': 'fans.html', '/fans': 'fans.html', '/fonts/fonts.css': 'fonts/fonts.css', '/icons/fans-192.png': 'icons/booth-192.png', '/icons/fans-180.png': 'icons/booth-180.png' };
+const fanServer = http.createServer((req, res) => {
+  try {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/fans.json') return sendFanData(req, res);
+    if (p.startsWith('/logo/')) return sendFanLogo(res, p.slice(6));
+    let file = FAN_FILES[p];
+    if (!file && /^\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) file = p.slice(1);
+    if (!file) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    const fp = path.join(ROOT, 'public', file);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream', 'Cache-Control': file.endsWith('.html') ? 'no-cache' : 'public, max-age=86400', 'X-Robots-Tag': 'noindex' });
+    res.end(fs.readFileSync(fp));
+  } catch (e) { res.writeHead(500); res.end(); }
+});
+const fan = require('./fanlink')({ dataDir: DATA, port: () => FAN_PORT, log: m => console.log(new Date().toLocaleTimeString(), m) });
+fan.onChange(() => broadcast('state', payload()));
+
 function addresses() {
   const list = [];
   for (const ifs of Object.values(os.networkInterfaces())) for (const i of ifs || []) if (i.family === 'IPv4' && !i.internal) list.push(`http://${i.address}:${PORT}`);
@@ -626,6 +738,32 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (p === '/api/state') return send(res, 200, payload());
+    if (p === '/fans.json') return sendFanData(req, res);
+    if (p.startsWith('/logo/')) return sendFanLogo(res, p.slice(6));
+    if (p === '/api/fanlink' && req.method === 'GET') return send(res, 200, fan.status);
+    if (p === '/api/fanlink' && req.method === 'POST') { const b = await body(req); return send(res, 200, fan.turn(!!b.on)); }
+    if (p === '/api/print') {
+      if (!u.searchParams.get('game')) return send(res, 200, printData());
+      const g = readPastGame(u.searchParams.get('game'));
+      return g ? send(res, 200, withGame(g, printData)) : send(res, 404, { error: 'That game file was not found' });
+    }
+    if (p === '/api/pastgames') return send(res, 200, pastGames());
+    if (p === '/export/pastgame') {
+      const fp = pastGameFile(u.searchParams.get('game'));
+      if (!fp) return send(res, 404, 'not found', 'text/plain');
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="${path.basename(fp).replace(/"/g, '')}"` }); return res.end(fs.readFileSync(fp));
+    }
+    if (p === '/export/pastgame.txt') {
+      const g = readPastGame(u.searchParams.get('game'));
+      if (!g) return send(res, 404, 'not found', 'text/plain');
+      return send(res, 200, withGame(g, boxScore), 'text/plain; charset=utf-8');
+    }
+    if (p === '/export/pastgame-coachstats.csv') {
+      const g = readPastGame(u.searchParams.get('game'));
+      if (!g) return send(res, 404, 'not found', 'text/plain');
+      const out = withGame(g, () => ({ name: `${game.teams.away.abbr}_at_${game.teams.home.abbr}_coachstats.csv`, body: coachStatsCSV() }));
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${out.name.replace(/"/g, '')}"` }); return res.end(out.body);
+    }
     if (p === '/api/play' && req.method === 'POST') { const b = await body(req); const pl = addPlay(b.play || b); return send(res, 200, { ok: true, id: pl.id, desc: (R.log[R.log.length - 1] || {}).desc }); }
     if (p.startsWith('/api/play/')) {
       const id = p.split('/')[3];
@@ -665,6 +803,7 @@ const server = http.createServer(async (req, res) => {
           clients.clear && clients.clear();
           server.close(start);
           if (server.closeAllConnections) server.closeAllConnections();
+          try { fanServer.close(); if (fanServer.closeAllConnections) fanServer.closeAllConnections(); } catch {}
           setTimeout(start, 2000);
         }, 300);
       });
@@ -676,7 +815,13 @@ const server = http.createServer(async (req, res) => {
       if (!/^(::1|127\.|::ffff:127\.)/.test(ip)) return send(res, 403, { error: 'Only the broadcast computer can quit StatWoman' });
       send(res, 200, { ok: true }); try { save(); } catch {} console.log('Quit from the app'); setTimeout(() => process.exit(0), 300); return;
     }
-    if (p === '/api/undo' && req.method === 'POST') { game.plays.pop(); changed('undo'); return send(res, 200, { ok: true }); }
+    if (p === '/api/undo' && req.method === 'POST') {
+      // with an id: undo exactly the play the person saw, even if another device added one since
+      const b = await body(req).catch(() => ({}));
+      if (b && b.id) { const idx = game.plays.findIndex(x => String(x.id) === String(b.id)); if (idx < 0) return send(res, 409, { error: 'That play was already removed' }); game.plays.splice(idx, 1); }
+      else game.plays.pop();
+      changed('undo'); return send(res, 200, { ok: true });
+    }
     if (p === '/api/feature' && req.method === 'POST') { const b = await body(req); return send(res, 200, { ok: true, text: setFeatured(b, 'feature (app)') }); }
     if (p === '/api/board' && req.method === 'POST') { const b = await body(req); return send(res, 200, { ok: true, text: setBoard(b.board) }); }
     if (p === '/api/request' && req.method === 'POST') {
@@ -746,7 +891,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 404, 'not found', 'text/plain');
     }
     // static files
-    const PAGES = { '/': '/index.html', '/deck': '/deck.html', '/announcer': '/announcer.html', '/booth': '/announcer.html', '/gfx': '/gfx.html' };
+    const PAGES = { '/': '/index.html', '/deck': '/deck.html', '/announcer': '/announcer.html', '/booth': '/announcer.html', '/gfx': '/gfx.html', '/fans': '/fans.html', '/print': '/print.html' };
     let file = PAGES[p] || p;
     const fp = path.join(ROOT, 'public', path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
     if (fp.startsWith(path.join(ROOT, 'public')) && fs.existsSync(fp) && fs.statSync(fp).isFile()) return send(res, 200, fs.readFileSync(fp), MIME[path.extname(fp)] || 'application/octet-stream');
@@ -775,6 +920,15 @@ if (require.main === module) {
   // after a one-click update the old copy is still closing: wait for the port instead of failing
   let listenTries = 0;
   server.on('error', e => { if (e.code === 'EADDRINUSE' && listenTries++ < 40) setTimeout(() => server.listen(PORT, '0.0.0.0'), 250); else { console.error(e.message); process.exit(1); } });
+  // the fan page server: retry while an old copy still holds the port after an update; if another program has it, use any free port
+  let fanTries = 0;
+  fanServer.on('error', e => {
+    if (e.code === 'EADDRINUSE' && fanTries++ < 40) return setTimeout(() => fanServer.listen(FAN_PORT, '127.0.0.1'), 250);
+    if (e.code === 'EADDRINUSE' && FAN_PORT !== 0) { console.error('Fan page server: port ' + FAN_PORT + ' is busy, using another one'); FAN_PORT = 0; fanTries = 0; return fanServer.listen(0, '127.0.0.1'); }
+    console.error('Fan page server: ' + e.message);
+  });
+  fanServer.on('listening', () => { FAN_PORT = fanServer.address().port; console.log('   Fan page server on 127.0.0.1:' + FAN_PORT); fan.resume(); });
+  fanServer.listen(FAN_PORT, '127.0.0.1');
   server.listen(PORT, '0.0.0.0', () => {
     writeOutputs();
     if (VERSION) console.log('\n  StatWoman ' + VERSION + (updatedFrom ? ' (updated from ' + updatedFrom + ')' : ''));

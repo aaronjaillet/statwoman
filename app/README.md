@@ -117,6 +117,23 @@ The same files are also served at `http://<laptop>:8787/data/<file>`.
 
 To write the files somewhere else (e.g. a shared folder on the graphics PC), change `outputDir` in `settings.json` to a full path, such as `"\\\\GFX-PC\\StatWoman"`. You can also set the `OUTPUT_DIR` environment variable.
 
+## Fan link (live stats for fans, from anywhere)
+
+**Share › Turn on fan link** gives you a public web address (https://….trycloudflare.com) with a QR code. Fans and parents open it on their phones, in the stands or at home, with no Wi-Fi password: the score, quarter, down and distance, scoring summary, player stats, team stats and play-by-play, updating every few seconds.
+
+- Fans see only that page. No booth notes, player notes, booth requests, Setup, Stream Deck or Captivate files, and nothing can be changed from it.
+- The StatWoman computer needs internet. The first time, StatWoman downloads Cloudflare's free `cloudflared` program (no account needed).
+- **The address changes each time you turn the fan link on**, so share the new QR code or link each game. It stays on (and comes back when StatWoman reopens) until you press **Turn off**. While it's on, StatWoman checks it every 20 seconds and starts a fresh link by itself if it stops working.
+- On the same Wi-Fi, the same page is also at `http://<this-computer>:8787/fans`.
+
+## Printable box score and past games
+
+**Setup › 🖨 Print box score** opens a box score for coaches: logos, score by quarter, scoring summary, team stats and both teams' passing, rushing, receiving, defense, kicking, punting and returns. Print it, or choose *Save as PDF* as the printer. It works mid-game too.
+
+**Setup › Past games** lists every game archived by **Start new game**, newest first, with the score. **🖨 View / print** opens that game's box score, **CoachStats CSV** downloads its CoachStats file, and **⬇** downloads the game file. None of these change the game you're on.
+
+**Undo** removes exactly the play it shows, even if another device entered a play between the two taps.
+
 ## After the game: CoachStats / MaxPreps
 
 1. In StatWoman: **Setup → CoachStats CSV** (or use `output/coachstats_import.csv`).

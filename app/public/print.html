@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box Score</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+@page{size:letter portrait;margin:0.45in}
+*{box-sizing:border-box}
+html{background:#e9ecf1}
+body{margin:0;font:10.5px/1.3 Inter,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#111827;color:#fff;font-size:14px}
+.bar button{font:600 15px Inter,Arial;padding:9px 18px;border-radius:9px;border:0;cursor:pointer;background:#ffcc33;color:#1b1400}
+.bar button.sec{background:#374151;color:#fff}
+.bar span{color:#9ca3af;font-size:13px}
+.sheet{width:8.5in;min-height:11in;margin:16px auto;background:#fff;padding:0.45in;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+.hdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding-bottom:10px;border-bottom:3px solid #111}
+.tm{display:flex;align-items:center;gap:10px}
+.tm.home{flex-direction:row-reverse;text-align:right}
+.tm img{width:54px;height:54px;object-fit:contain}
+.tm .ph{width:54px;height:54px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font:700 15px Oswald,Arial}
+.tm .nm{font:600 20px/1.05 Oswald,Arial;text-transform:uppercase}
+.tm .sc{font:700 40px/1 Oswald,Arial;margin-left:auto}
+.tm.home .sc{margin-left:0;margin-right:auto}
+.mid{text-align:center}
+.mid .st{font:700 16px Oswald,Arial;text-transform:uppercase;letter-spacing:.06em}
+.mid .dt{color:#555;font-size:10.5px;margin-top:2px}
+h2{font:600 13px Oswald,Arial;text-transform:uppercase;letter-spacing:.08em;margin:14px 0 5px;display:flex;align-items:center;gap:7px}
+h3{font:600 11.5px Oswald,Arial;text-transform:uppercase;letter-spacing:.06em;margin:8px 0 3px;display:flex;align-items:center;gap:6px}
+h2 i,h3 i{width:10px;height:10px;border-radius:2px;display:inline-block}
+table{width:100%;border-collapse:collapse}
+th,td{padding:2.5px 4px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font:600 9px Oswald,Arial;letter-spacing:.06em;text-transform:uppercase;color:#444;border-bottom:1.5px solid #111}
+td{border-bottom:1px solid #e1e4ea}
+td.l,th.l{text-align:left;white-space:normal}
+td.n{width:24px;color:#555;text-align:right;padding-right:5px}
+td.b{font-weight:700}
+.ls{width:auto;margin:0 auto}.ls td,.ls th{padding:3px 10px}.ls td.l{font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cat{break-inside:avoid}
+.none{color:#888;font-size:9.5px;padding:2px 0 4px}
+.foot{margin-top:12px;color:#777;font-size:9px;display:flex;justify-content:space-between;border-top:1px solid #ccc;padding-top:5px}
+.blk{break-inside:avoid}
+.empty{color:#777;text-align:center;padding:10px}
+@media print{html{background:#fff}.bar{display:none}.sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="bar"><button id="print">🖨 Print / Save as PDF</button><button class="sec" id="refresh">↻ Refresh stats</button><span>To make a PDF, choose “Save as PDF” as the printer.</span></div>
+<div class="sheet" id="sheet"><div class="empty">Loading…</div></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const avg = (y, n) => n ? (Math.round(y / n * 10) / 10).toFixed(1) : '0.0';
+const ord = q => q <= 4 ? ['', '1st', '2nd', '3rd', '4th'][q] : 'OT';
+// [title, filter, columns [header, value fn, bold?]]
+const CATS = [
+  ['Passing', r => r.pass_att, [['C/A', r => `${r.pass_cmp}/${r.pass_att}`], ['Yds', r => r.pass_yds, 1], ['TD', r => r.pass_td], ['Int', r => r.pass_int], ['Lng', r => r.pass_lng]]],
+  ['Rushing', r => r.rush_att, [['Att', r => r.rush_att], ['Yds', r => r.rush_yds, 1], ['Avg', r => r.rush_avg], ['TD', r => r.rush_td], ['Lng', r => r.rush_lng]]],
+  ['Receiving', r => r.rec || r.targets, [['Rec', r => r.rec], ['Yds', r => r.rec_yds, 1], ['TD', r => r.rec_td], ['Lng', r => r.rec_lng], ['Tgt', r => r.targets]]],
+  ['Defense', r => r.tackles || Number(r.sacks) || r.ints || r.pbu || r.ff || r.fr, [['Tot', r => r.tackles, 1], ['Solo', r => r.solo], ['Ast', r => r.ast], ['TFL', r => r.tfl], ['Sck', r => r.sacks], ['Int', r => r.ints], ['PBU', r => r.pbu], ['FF', r => r.ff], ['FR', r => r.fr]]],
+  ['Kicking', r => r.fga || r.pata, [['FG', r => `${r.fgm}/${r.fga}`, 1], ['PAT', r => `${r.patm}/${r.pata}`], ['Pts', r => r.fgm * 3 + r.patm]]],
+  ['Punting', r => r.punts, [['No', r => r.punts], ['Avg', r => r.punt_avg, 1]]],
+  ['Returns', r => r.kr || r.pr, [['KR', r => r.kr], ['KR Yds', r => r.kr_yds], ['PR', r => r.pr], ['PR Yds', r => r.pr_yds]]],
+];
+function teamHead(t, side) {
+  const logo = t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<div class="ph" style="background:${esc(t.color)}">${esc(String(t.abbr).slice(0, 4))}</div>`;
+  return `<div class="tm ${side}">${logo}<div class="nm">${esc(t.name)}</div><div class="sc">${t.score}</div></div>`;
+}
+function catTable(t, [title, f, cols]) {
+  const rows = t.players.filter(f);
+  if (rows.length && title === 'Defense') rows.sort((a, b) => b.tackles - a.tackles || Number(b.sacks) - Number(a.sacks));
+  const head = `<h3><i style="background:${esc(t.color)}"></i>${esc(t.abbr)} ${title}</h3>`;
+  if (!rows.length) return `<div class="cat">${head}<div class="none">None</div></div>`;
+  return `<div class="cat">${head}<table><thead><tr><th></th><th class="l">Player</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="n">${esc(r.number)}</td><td class="l">${esc(r.name || '#' + r.number)}</td>${cols.map(c => `<td class="${c[2] ? 'b' : ''}">${esc(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function render(D) {
+  const date = D.date ? new Date(D.date) : new Date();
+  const dstr = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const nq = Math.max(4, D.away.q.length, D.home.q.length);
+  const qs = Array.from({ length: nq }, (_, i) => i < 4 ? String(i + 1) : 'OT');
+  const line = s => `<tr><td class="l">${esc(D[s].abbr)}</td>${qs.map((_, i) => `<td>${D[s].q[i] ?? 0}</td>`).join('')}<td class="b">${D[s].score}</td></tr>`;
+  const half = Math.ceil(D.teamRows.length / 2);
+  const ts = rows => `<table><thead><tr><th class="l"></th><th>${esc(D.away.abbr)}</th><th>${esc(D.home.abbr)}</th></tr></thead><tbody>${rows.map(([l, a, h]) => `<tr><td class="l">${esc(l)}</td><td>${esc(a)}</td><td>${esc(h)}</td></tr>`).join('')}</tbody></table>`;
+  const scoring = D.scoring.length ? `<table><thead><tr><th>Qtr</th><th>Time</th><th>Team</th><th class="l">Play</th><th>${esc(D.away.abbr)}</th><th>${esc(D.home.abbr)}</th></tr></thead><tbody>${D.scoring.map(x => `<tr><td>${ord(x.q)}</td><td>${esc(x.clock)}</td><td class="b">${esc(x.team)}</td><td class="l">${esc(x.label)}${x.who ? ' · ' + esc(x.who) : ''}</td><td>${x.away}</td><td>${x.home}</td></tr>`).join('')}</tbody></table>` : '<div class="none">No scoring yet</div>';
+  $('#sheet').innerHTML = `
+    <div class="hdr">${teamHead(D.away, 'away')}<div class="mid"><div class="st">${esc(D.status)}</div><div class="dt">${esc(dstr)}</div>
+      <table class="ls" style="margin-top:6px"><thead><tr><th></th>${qs.map(q => `<th>${q}</th>`).join('')}<th>T</th></tr></thead><tbody>${line('away')}${line('home')}</tbody></table></div>${teamHead(D.home, 'home')}</div>
+    <div class="blk"><h2>Scoring summary</h2>${scoring}</div>
+    <div class="blk"><h2>Team stats</h2><div class="two">${ts(D.teamRows.slice(0, half))}${ts(D.teamRows.slice(half))}</div></div>
+    <h2>Individual stats</h2>
+    ${CATS.map(c => `<div class="two blk">${catTable(D.away, c)}${catTable(D.home, c)}</div>`).join('')}
+    <div class="foot"><span>${esc(D.away.name)} ${D.away.score}, ${esc(D.home.name)} ${D.home.score}${D.final ? '' : ' · in progress'}</span><span>StatWoman · printed ${esc(new Date(D.printed).toLocaleString([], { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span></div>`;
+  const d = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  document.title = `${D.away.abbr} ${D.away.score} at ${D.home.abbr} ${D.home.score} Box Score ${d}`; // the PDF's file name
+}
+async function load() {
+  const g = new URLSearchParams(location.search).get('game');
+  if (g) $('#refresh').hidden = true; // a past game doesn't change
+  try { const r = await fetch('/api/print' + (g ? '?game=' + encodeURIComponent(g) : ''), { cache: 'no-store' }); if (!r.ok) throw new Error((await r.json()).error); render(await r.json()); }
+  catch (e) { $('#sheet').innerHTML = `<div class="empty">${esc(e && e.message && !/fetch/i.test(e.message) ? e.message : 'Could not reach StatWoman. Is it running?')}</div>`; }
+}
+$('#print').onclick = async () => { await load(); setTimeout(() => window.print(), 150); };
+$('#refresh').onclick = load;
+load();
+</script>
+</body>
+</html>
