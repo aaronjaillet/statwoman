@@ -418,11 +418,16 @@ window.openP = (side, num, refresh) => {
       <button class="btn x" onclick="closeP()">Close</button></div>
     <div class="bd">
       ${cats.length ? cats.map(c => `<div class="sl"><span>${LABEL[c]}</span><div>${esc(line(p, c))}</div></div>`).join('') : '<div class="empty">No stats yet this game.</div>'}
+      ${(() => { const S = (D.season || {})[side] || {}, sx = (S.players || {})[num], lp = (S.lastPlayers || {})[num], lg = S.last;
+        const rows = (pp, pre) => ['pass', 'rush', 'rec', 'def', 'kick', 'punt', 'ret'].filter(c => line(pp, c)).map(c => `<div class="sl"><span>${pre} ${LABEL[c]}</span><div>${esc(line(pp, c))}</div></div>`).join('');
+        return `<div style="margin-top:16px;font:600 13px Oswald;letter-spacing:.1em;color:var(--mute)">BEFORE TONIGHT</div>
+        ${sx ? rows(sx.p, `Season (${sx.gp} gp)`) : '<div class="sl"><span>Season</span><div>No earlier games recorded</div></div>'}
+        ${!lg ? '' : lp ? `<div class="sl"><span>Last game</span><div>${lg.home ? 'vs' : 'at'} ${esc(lg.opp)} (${lg.result} ${lg.us}-${lg.them})</div></div>` + rows(lp, 'Last') : `<div class="sl"><span>Last game</span><div>${lg.home ? 'vs' : 'at'} ${esc(lg.opp)} (${lg.result} ${lg.us}-${lg.them}): did not play</div></div>`}`; })()}
       <div style="margin-top:16px;font:600 13px Oswald;letter-spacing:.1em;color:var(--mute)">PREP NOTE</div>
       <textarea id="pnote" style="min-height:70px" placeholder="Season stats, family, college offers, pronunciation…">${esc(keepNote ?? r.note ?? '')}</textarea>
       <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn" onclick="saveNote('${side}','${esc(num)}')">Save note</button></div>
       <div style="margin-top:14px;font:600 13px Oswald;letter-spacing:.1em;color:var(--mute)">ASK THE PRODUCER FOR A GRAPHIC</div>
-      <div class="req">${(cats.filter(c => c !== 'ret').length ? cats.filter(c => c !== 'ret') : ['auto']).map(c => `<button class="btn ${reqd ? '' : ''}" onclick="requestG('${side}','${esc(num)}','${c}')">${c === 'auto' ? 'Player graphic' : LABEL[c] + ' graphic'}</button>`).join('')}${reqd ? '<span style="color:var(--go);align-self:center;font-weight:600">✓ Requested</span>' : ''}</div>
+      <div class="req">${(cats.filter(c => c !== 'ret').length ? cats.filter(c => c !== 'ret') : ['auto']).map(c => `<button class="btn ${reqd ? '' : ''}" onclick="requestG('${side}','${esc(num)}','${c}')">${c === 'auto' ? 'Player graphic' : LABEL[c] + ' graphic'}</button>`).join('')}<button class="btn" onclick="requestG('${side}','${esc(num)}','auto','season')">Season graphic</button><button class="btn" onclick="requestG('${side}','${esc(num)}','auto','last')">Last game graphic</button>${reqd ? '<span style="color:var(--go);align-self:center;font-weight:600">✓ Requested</span>' : ''}</div>
     </div>`;
   $('#ov').classList.add('show');
 };
@@ -436,7 +441,7 @@ window.sendReq = async body => {
   toast(r.ok ? 'Sent to the stats/graphics operator' : (r.error || 'Could not send that'));
 };
 window.rqPick = (s, id) => { RQ.side = s; RQ.num = id; drawReq(); };
-window.rqPlayer = cat => { if (!RQ.num) return toast('Pick a player first'); sendReq({ type: 'player', side: RQ.side, num: RQ.num, cat }); };
+window.rqPlayer = (cat, scope) => { if (!RQ.num) return toast('Pick a player first'); sendReq({ type: 'player', side: RQ.side, num: RQ.num, cat, scope: scope || '' }); };
 window.rqText = () => { const title = $('#rqTitle').value.trim(), line = $('#rqLine').value.trim(); if (!title && !line) return toast('Type a title or a line'); sendReq({ type: 'text', title, line }); $('#rqTitle').value = ''; $('#rqLine').value = ''; };
 window.rqCancel = async id => { await fetch('/api/request/' + id, { method: 'DELETE' }); toast('Request withdrawn'); };
 function drawReq() {
@@ -447,14 +452,14 @@ function drawReq() {
   const plist = s => (T(s).roster || []).map(pid).sort((a, b) => Number(dn(a)) - Number(dn(b)) || a.localeCompare(b)).map(id => `<button class="${RQ.side === s && RQ.num === id ? 'on' : ''} ${P(s, id) ? 'pl2' : ''}" onclick="rqPick('${s}','${esc(id)}')">#${esc(dn(id))} ${esc(lastName(s, id))}</button>`).join('');
   const leaders = s => `<div><div class="teamh"><i style="background:${col(s)}"></i>${ab(s)}</div><div class="opts">${[['pass', 'Passing leader'], ['rush', 'Rushing leader'], ['rec', 'Receiving leader'], ['def', 'Tackles leader']].map(([c, l]) => `<button class="btn" onclick="sendReq({type:'leader',side:'${s}',cat:'${c}'})">${l}</button>`).join('')}</div></div>`;
   const CATS = [['auto', 'Best line'], ['pass', 'Passing'], ['rush', 'Rushing'], ['rec', 'Receiving'], ['def', 'Defense'], ['kr', 'Kick returns'], ['pr', 'Punt returns'], ['kick', 'Kicking'], ['punt', 'Punting']];
-  const BOARDS = [['team', 'Team stats'], ['matchup', 'Matchup'], ['leaders', 'Game leaders'], ['scoring', 'Scoring'], ['drive', 'Drive']];
+  const BOARDS = [['team', 'Team stats'], ['matchup', 'Matchup'], ['leaders', 'Game leaders'], ['scoring', 'Scoring'], ['drive', 'Drive'], ['season-away', ab('away') + ' season leaders'], ['season-home', ab('home') + ' season leaders']];
   const waiting = D.game.ui.requests || [];
   $('#dr').innerHTML = `<div class="rq"><div class="hd"><div><h3>Request a graphic</h3><div style="color:var(--mute);margin-top:4px">It goes to the stats desk, who puts it on air.${booth !== 'Booth' ? ` Sent as <b>${esc(booth)}</b>.` : ''}</div></div><button class="btn" onclick="closeP()">Close</button></div>
     <h4>Player graphic</h4>
     <div class="grid2">${['away', 'home'].map(s => `<div><div class="teamh"><i style="background:${col(s)}"></i>${ab(s)}</div><div class="pl">${plist(s)}</div></div>`).join('')}</div>
-    <div class="opts" style="margin-top:8px"><span style="color:var(--mute);font-size:13px;align-self:center">${RQ.num ? `#${esc(dn(RQ.num))} ${esc(lastName(RQ.side, RQ.num))}:` : 'Pick a player, then:'}</span>${CATS.map(([c, l], i) => `<button class="btn ${i ? '' : 'on'}" onclick="rqPlayer('${c}')">${l}</button>`).join('')}</div>
+    <div class="opts" style="margin-top:8px"><span style="color:var(--mute);font-size:13px;align-self:center">${RQ.num ? `#${esc(dn(RQ.num))} ${esc(lastName(RQ.side, RQ.num))}:` : 'Pick a player, then:'}</span>${CATS.map(([c, l], i) => `<button class="btn ${i ? '' : 'on'}" onclick="rqPlayer('${c}')">${l}</button>`).join('')}<button class="btn" onclick="rqPlayer('auto','season')">On the season</button><button class="btn" onclick="rqPlayer('auto','last')">Last game</button></div>
     <h4>Leaders</h4><div class="grid2">${leaders('away')}${leaders('home')}</div>
-    <h4>Lower thirds</h4><div class="opts"><button class="btn" onclick="sendReq({type:'team'})">Team stats</button><button class="btn" onclick="sendReq({type:'drive'})">Current drive</button></div>
+    <h4>Lower thirds</h4><div class="opts"><button class="btn" onclick="sendReq({type:'team'})">Team stats</button><button class="btn" onclick="sendReq({type:'drive'})">Current drive</button><button class="btn" onclick="sendReq({type:'teamseason',side:'away'})">${ab('away')} season</button><button class="btn" onclick="sendReq({type:'teamseason',side:'home'})">${ab('home')} season</button></div>
     <h4>Full-screen boards</h4><div class="opts">${BOARDS.map(([b, l]) => `<button class="btn" onclick="sendReq({type:'board',board:'${b}'})">${l}</button>`).join('')}</div>
     <h4>Your own text</h4><div class="opts"><input id="rqTitle" placeholder="Title (SENIOR NIGHT)" maxlength="60" aria-label="Title" style="flex:1;min-width:160px"><input id="rqLine" placeholder="Line (Honoring 24 seniors)" maxlength="120" aria-label="Line" style="flex:2;min-width:200px"><button class="btn" onclick="rqText()">Send</button></div>
     <h4>Waiting on the stats desk</h4>
@@ -463,7 +468,7 @@ function drawReq() {
   ['rqTitle', 'rqLine'].forEach((id, i) => { if (keep[i]) $('#' + id).value = keep[i]; });
 }
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeP(); });
-window.requestG = async (side, num, cat) => { await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side, num, cat, from: booth }) }); toast('Sent to the stats/graphics operator'); };
+window.requestG = async (side, num, cat, scope) => { await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side, num, cat, scope: scope || '', from: booth }) }); toast('Sent to the stats/graphics operator'); };
 window.saveNote = async (side, num) => { await fetch('/api/playernote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side, num, note: $('#pnote').value }) }); toast('Note saved'); };
 $('#notes').addEventListener('input', () => { notesDirty = true; $('#notesState').textContent = 'unsaved changes'; });
 $('#saveNotes').onclick = async () => { await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: $('#notes').value }) }); notesDirty = false; $('#notesState').textContent = 'saved'; };

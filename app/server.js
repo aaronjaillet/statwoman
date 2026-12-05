@@ -185,7 +185,9 @@ function featuredData() {
     const side = f.side, num = String(f.num);
     const p = R.players[side][num] || E.blankPlayer();
     const L = E.lines(p);
-    const cat = f.cat && f.cat !== 'auto' ? f.cat : E.primaryCat(p) || 'rush';
+    const scope = f.scope === 'season' || f.scope === 'last' ? f.scope : '';
+    const SS = scope ? seasonBoth()[side] : null, sx = SS && SS.players[num], lp = SS && SS.lastPlayers[num];
+    const cat = f.cat && f.cat !== 'auto' ? f.cat : E.primaryCat(scope === 'season' && sx ? sx.p : scope === 'last' && lp ? lp : p) || 'rush';
     const r = rosterEntry(side, num);
     const parts = (r.name || '').trim().split(/\s+/);
     Object.assign(base, {
@@ -198,6 +200,20 @@ function featuredData() {
       line2: Object.keys(L).filter(k => k !== cat).map(k => L[k]).join('  |  '),
     });
     boxes(p, cat).forEach((b, i) => { base['label' + (i + 1)] = b[0]; base['value' + (i + 1)] = String(b[1]); });
+    if (scope) {
+      // season / last game: the same lower third, numbers from the games archived before tonight
+      let v = null;
+      if (scope === 'season') { v = sx ? seasonView(sx, cat) : null; base.headline = sx ? `${E.CAT_LABEL[cat] || ''} ON THE SEASON · ${sx.gp} GAME${sx.gp === 1 ? '' : 'S'}`.trim() : 'ON THE SEASON'; }
+      else { const lg = SS.last; v = lp ? { line: E.lines(lp)[cat] || 'No ' + (E.CAT_LABEL[cat] || '').toLowerCase() + ' stats', line2: lg ? `${lg.result} ${lg.us}-${lg.them}` : '', boxes: boxes(lp, cat) } : null; base.headline = lg ? `LAST GAME ${lg.home ? 'VS' : 'AT'} ${cap(lg.opp)}` : 'LAST GAME'; if (!v && lg) v = { line: 'Did not play', line2: `${lg.result} ${lg.us}-${lg.them}`, boxes: [] }; }
+      if (!v) v = { line: 'First game of the season', line2: '', boxes: [] };
+      Object.assign(base, { line: v.line, line2: v.line2 });
+      for (let i = 1; i <= 4; i++) { base['label' + i] = v.boxes[i - 1] ? v.boxes[i - 1][0] : ''; base['value' + i] = v.boxes[i - 1] ? String(v.boxes[i - 1][1]) : ''; }
+    }
+  } else if (f.mode === 'teamseason') {
+    const side = f.side === 'away' ? 'away' : 'home', S = seasonBoth()[side];
+    Object.assign(base, { show: 1, team: side, team_name: T[side].name, team_abbr: T[side].abbr, color: T[side].color || '', color2: T[side].color2 || '#ffffff', logo: logoFor(side).file, logo_url: logoFor(side).url, title: cap(T[side].name),
+      headline: S.gp ? `ON THE SEASON · ${S.record}` : 'ON THE SEASON', line: S.gp ? `${S.ppg} PPG · ${S.oppg} OPP PPG` : 'First game of the season', line2: S.gp ? `${S.ypg} YDS PER GAME · RUSH ${S.rypg} · PASS ${S.pypg}` : '' });
+    (S.gp ? [['RECORD', S.record], ['PPG', S.ppg], ['OPP', S.oppg], ['YPG', S.ypg]] : []).forEach((b, i) => { base['label' + (i + 1)] = b[0]; base['value' + (i + 1)] = String(b[1]); });
   } else if (f.mode === 'drive') {
     const d = R.currentDrive || R.drives[R.drives.length - 1];
     if (d) {
@@ -444,7 +460,7 @@ function payload() {
     state: R.state, team: R.team, players: R.players, log: R.log, drives: R.drives, currentDrive: R.currentDrive, scoring: R.scoring,
     featured: featuredData(), scorebug: scorebug(), leaders: leadersRow(), lastTouch: R.lastTouch, lastFeatured: R.lastFeatured,
     outputDir: OUT, launcher: LAUNCHER, version: { current: VERSION, latest: latestVersion, updatedFrom }, addresses: addresses(), photos: photosMap(), photoFiles: photoFilesMap(), logos: { home: logoFor('home').url, away: logoFor('away').url },
-    fanLink: Object.assign({}, fan.status), teamRows: TEAM_ROWS.map(([label, f]) => ({ stat: label, home: f(R.team.home), away: f(R.team.away) })),
+    fanLink: Object.assign({}, fan.status), season: seasonBoth(), teamRows: TEAM_ROWS.map(([label, f]) => ({ stat: label, home: f(R.team.home), away: f(R.team.away) })),
   };
 }
 // ---------------------------------------------------------------- past games, printable box score, fan page
@@ -465,6 +481,93 @@ function pastGameFile(name) {
   if (!/\.json$/i.test(f) || f === 'current.json') return null;
   const fp = path.join(GAMES, f);
   return fs.existsSync(fp) ? fp : null;
+}
+// ---------- season and last-game stats, built from the games archived by Start new game
+// A season is a school year (Aug 1 - Jul 31). Every archived game counts unless it's unticked in Setup › Past games
+// (season.json). The game being played now is never included: "on the season" means coming into tonight.
+const SEASON_FILE = path.join(DATA, 'season.json');
+let seasonCfg = Object.assign({ excluded: [] }, readJSON(SEASON_FILE, {}));
+const saveSeason = () => { try { fs.writeFileSync(SEASON_FILE, JSON.stringify(seasonCfg, null, 1)); } catch {} };
+function seasonOf(d) { const t = new Date(d); if (isNaN(t)) return ''; const y = t.getFullYear(), start = t.getMonth() >= 7 ? y : y - 1; return `${start}-${String((start + 1) % 100).padStart(2, '0')}`; }
+const abKey = a => String(a || '').trim().toUpperCase();
+const nmKey = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+// add every number in b into a (nested); "lng" / "fglng" keep the biggest
+function addStats(a, b) { for (const k of Object.keys(b)) { const v = b[k]; if (v && typeof v === 'object') addStats(a[k] = a[k] || {}, v); else if (typeof v === 'number') a[k] = /lng$/.test(k) ? Math.max(a[k] || 0, v) : (a[k] || 0) + v; } return a; }
+const played = p => p.pass.att || p.rush.att || p.rec.rec || p.rec.tgt || p.def.solo || p.def.ast || p.def.sk || p.def.int || p.def.pbu || p.def.ff || p.def.fr || p.kick.fga || p.kick.pata || p.kick.ko || p.punt.no || p.kr.no || p.pr.no;
+const sumCache = new Map();
+function gameSummary(f) {
+  const fp = path.join(GAMES, f);
+  let mtime; try { mtime = fs.statSync(fp).mtimeMs; } catch { return null; }
+  const c = sumCache.get(f); if (c && c.mtime === mtime) return c.sum;
+  const g = readPastGame(f); if (!g) return null;
+  const sum = withGame(g, () => {
+    const side = s => ({ abbr: abKey(game.teams[s].abbr), name: game.teams[s].name, score: R.state.score[s], tot: JSON.parse(JSON.stringify(R.team[s])),
+      players: Object.keys(R.players[s]).filter(id => played(R.players[s][id])).map(id => ({ num: E.dn(id), name: rosterEntry(s, id).name || '', p: JSON.parse(JSON.stringify(R.players[s][id])) })) });
+    return { file: f, date: g.created || new Date(mtime).toISOString(), final: !!R.state.final, home: side('home'), away: side('away') };
+  });
+  sumCache.set(f, { mtime, sum });
+  return sum;
+}
+function seasonGames(abbr, season) {
+  const A = abKey(abbr); if (!A) return [];
+  season = season || seasonOf(game.created || Date.now());
+  let files = []; try { files = fs.readdirSync(GAMES).filter(f => f.endsWith('.json') && f !== 'current.json'); } catch {}
+  const out = [];
+  for (const f of files) {
+    if (seasonCfg.excluded.includes(f)) continue;
+    const g = gameSummary(f); if (!g || seasonOf(g.date) !== season) continue;
+    const us = g.home.abbr === A ? 'home' : g.away.abbr === A ? 'away' : null; if (!us) continue;
+    const them = us === 'home' ? 'away' : 'home';
+    out.push({ file: f, date: g.date, home: us === 'home', us: g[us], them: g[them], result: g[us].score > g[them].score ? 'W' : g[us].score < g[them].score ? 'L' : 'T' });
+  }
+  return out.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+function findPlayer(list, num, name) {
+  const n = E.dn(num), k = nmKey(name);
+  return list.find(x => x.num === n && nmKey(x.name) === k) || list.find(x => x.num === n && (!k || !x.name)) || (list.filter(x => x.num === n).length === 1 ? list.find(x => x.num === n) : null);
+}
+const pg = (v, gp) => gp ? (Math.round(v / gp * 10) / 10).toFixed(1) : '0.0';
+// one team's season: record, team per-game, players (totals + games played), last game
+let seasonMemo = null;
+function seasonBoth() {
+  let stamp = ''; try { stamp = fs.readdirSync(GAMES).filter(f => f !== 'current.json').map(f => f + fs.statSync(path.join(GAMES, f)).mtimeMs).join() + JSON.stringify(seasonCfg.excluded) + game.teams.home.abbr + game.teams.away.abbr + seasonOf(game.created) + JSON.stringify([game.teams.home.roster, game.teams.away.roster]); } catch {}
+  if (seasonMemo && seasonMemo.stamp === stamp) return seasonMemo.data;
+  const data = {};
+  for (const side of ['home', 'away']) {
+    const games = seasonGames(game.teams[side].abbr), P = new Map();
+    const T = { gp: games.length, w: 0, l: 0, t: 0, pf: 0, pa: 0, tot: {} };
+    for (const g of games) {
+      T[g.result.toLowerCase()]++; T.pf += g.us.score; T.pa += g.them.score; addStats(T.tot, g.us.tot);
+      for (const r of g.us.players) { const key = r.num + '|' + nmKey(r.name); const x = P.get(key) || { num: r.num, name: r.name, gp: 0, p: E.blankPlayer() }; x.gp++; addStats(x.p, r.p); P.set(key, x); }
+    }
+    const players = [...P.values()], lg = games[games.length - 1] || null, t = T.tot;
+    const top = (f) => players.map(x => ({ num: x.num, name: x.name, gp: x.gp, total: f(x.p) })).filter(x => x.total > 0).sort((a, b) => b.total - a.total).slice(0, 3).map(x => Object.assign(x, { avg: pg(x.total, x.gp) }));
+    data[side] = {
+      season: seasonOf(game.created), gp: T.gp, record: `${T.w}-${T.l}${T.t ? '-' + T.t : ''}`, ppg: pg(T.pf, T.gp), oppg: pg(T.pa, T.gp),
+      ypg: pg(t.totalYds || 0, T.gp), rypg: pg((t.rush || {}).yds || 0, T.gp), pypg: pg((t.pass || {}).yds || 0, T.gp), topg: pg(t.turnovers || 0, T.gp),
+      last: lg ? { opp: lg.them.name, oppAbbr: lg.them.abbr, home: lg.home, result: lg.result, us: lg.us.score, them: lg.them.score, date: lg.date } : null,
+      leaders: { pass: top(p => p.pass.yds), rush: top(p => p.rush.yds), rec: top(p => p.rec.yds), def: top(p => p.def.solo + p.def.ast) },
+      players: {}, lastPlayers: {},
+    };
+    for (const id of new Set([...(game.teams[side].roster || []).map(E.pidOf), ...Object.keys(R.players[side])])) {
+      const r = rosterEntry(side, id);
+      const x = findPlayer(players, id, r.name); if (x) data[side].players[id] = { gp: x.gp, p: x.p };
+      if (lg) { const y = findPlayer(lg.us.players, id, r.name); data[side].lastPlayers[id] = y ? y.p : null; }
+    }
+  }
+  seasonMemo = { stamp, data };
+  return data;
+}
+// season lines for the lower third, per category: totals plus per-game
+function seasonView(x, cat) {
+  const p = x.p, gp = x.gp, tkl = p.def.solo + p.def.ast;
+  switch (cat) {
+    case 'pass': return { line: `${p.pass.cmp}-${p.pass.att}, ${p.pass.yds} YDS, ${p.pass.td} TD, ${p.pass.int} INT`, line2: `${pg(p.pass.yds, gp)} YARDS PER GAME`, boxes: [['YDS', p.pass.yds], ['TD', p.pass.td], ['INT', p.pass.int], ['YPG', pg(p.pass.yds, gp)]] };
+    case 'rush': return { line: `${p.rush.att} CAR, ${p.rush.yds} YDS, ${p.rush.td} TD`, line2: `${avg(p.rush.yds, p.rush.att)} PER CARRY · ${pg(p.rush.yds, gp)} PER GAME`, boxes: [['YDS', p.rush.yds], ['TD', p.rush.td], ['AVG', avg(p.rush.yds, p.rush.att)], ['YPG', pg(p.rush.yds, gp)]] };
+    case 'rec': return { line: `${p.rec.rec} REC, ${p.rec.yds} YDS, ${p.rec.td} TD`, line2: `${pg(p.rec.yds, gp)} YARDS PER GAME`, boxes: [['REC', p.rec.rec], ['YDS', p.rec.yds], ['TD', p.rec.td], ['YPG', pg(p.rec.yds, gp)]] };
+    case 'def': return { line: `${tkl} TACKLES, ${ONEPT(p.def.tfl)} TFL, ${ONEPT(p.def.sk)} SACKS, ${p.def.int} INT`, line2: `${pg(tkl, gp)} TACKLES PER GAME`, boxes: [['TKL', tkl], ['TFL', ONEPT(p.def.tfl)], ['SACKS', ONEPT(p.def.sk)], ['INT', p.def.int]] };
+    default: return { line: (E.lines(p)[cat] || ''), line2: '', boxes: boxes(p, cat) };
+  }
 }
 function readPastGame(name) { const fp = pastGameFile(name); if (!fp) return null; try { const g = JSON.parse(fs.readFileSync(fp, 'utf8')); return g && g.teams && Array.isArray(g.plays) ? g : null; } catch { return null; } }
 const pastCache = new Map();
@@ -487,7 +590,7 @@ function pastGames() {
       pastCache.set(f, { mtime, info }); out.push(info);
     } catch {}
   }
-  return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return out.map(x => Object.assign({}, x, { season: seasonOf(x.date), counts: !seasonCfg.excluded.includes(x.file) })).sort((a, b) => String(b.date).localeCompare(String(a.date)));
 }
 function printData() {
   const T = game.teams, s = R.state, sb = scorebug();
@@ -566,7 +669,7 @@ function addresses() {
 
 // ---------------------------------------------------------------- featured / Stream Deck actions
 function setFeatured(f, why) { if (f.mode !== 'clear') game.ui.lastFeatured = f; game.ui.featured = f; game.ui.featuredSeq = (game.ui.featuredSeq || 0) + 1; changed(why || 'featured'); return describeFeatured(); }
-const BOARDS = ['off', 'team', 'leaders', 'scoring', 'drive', 'matchup'];
+const BOARDS = ['off', 'team', 'leaders', 'scoring', 'drive', 'matchup', 'season-home', 'season-away'];
 function setBoard(b) { game.ui.board = BOARDS.includes(b) ? b : 'off'; game.ui.boardSeq = (game.ui.boardSeq || 0) + 1; changed('board ' + game.ui.board); return game.ui.board === 'off' ? 'Board cleared' : 'Board: ' + game.ui.board; }
 function describeFeatured() {
   const f = featuredData();
@@ -576,7 +679,7 @@ function describeFeatured() {
 // ---------- booth requests: any graphic the booth asks for waits in the stats operator's list until it's loaded
 const REQ_CAT = { auto: 'Player', pass: 'Passing', rush: 'Rushing', rec: 'Receiving', def: 'Defense', kick: 'Kicking', punt: 'Punting', kr: 'Kick returns', pr: 'Punt returns' };
 const LEADER_CAT = { pass: 'passing leader', rush: 'rushing leader', rec: 'receiving leader', def: 'tackles leader' };
-const BOARD_NAME = { team: 'Team stats board', leaders: 'Game leaders board', scoring: 'Scoring board', drive: 'Drive board', matchup: 'Matchup board' };
+const BOARD_NAME = { 'season-home': 'Home season leaders board', 'season-away': 'Away season leaders board', team: 'Team stats board', leaders: 'Game leaders board', scoring: 'Scoring board', drive: 'Drive board', matchup: 'Matchup board' };
 function makeRequest(b) {
   const A = s => cap(game.teams[s].abbr);
   const side = b.side === 'away' ? 'away' : 'home';
@@ -584,13 +687,14 @@ function makeRequest(b) {
   const base = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 5), type, from: String(b.from || 'Booth').slice(0, 30), at: Date.now() };
   if (type === 'player') {
     if (b.num === undefined || b.num === '') return null;
-    const r = rosterEntry(side, b.num), cat = REQ_CAT[b.cat] ? b.cat : 'auto';
-    return Object.assign(base, { side, num: String(b.num), cat, key: `p|${side}|${b.num}`, label: `${A(side)} #${E.dn(b.num)} ${r.name || ''}`.trim() + (cat === 'auto' ? '' : ` · ${REQ_CAT[cat]}`) });
+    const r = rosterEntry(side, b.num), cat = REQ_CAT[b.cat] ? b.cat : 'auto', scope = b.scope === 'season' || b.scope === 'last' ? b.scope : '';
+    return Object.assign(base, { side, num: String(b.num), cat, scope, key: `p|${side}|${b.num}`, label: `${A(side)} #${E.dn(b.num)} ${r.name || ''}`.trim() + (cat === 'auto' ? '' : ` · ${REQ_CAT[cat]}`) + (scope ? ` · ${scope === 'season' ? 'on the season' : 'last game'}` : '') });
   }
   if (type === 'leader') { const cat = LEADER_CAT[b.cat] ? b.cat : 'rush'; return Object.assign(base, { side, cat, key: `l|${side}|${cat}`, label: `${A(side)} ${LEADER_CAT[cat]}` }); }
   if (type === 'team') return Object.assign(base, { key: 't', label: 'Team stats lower third' });
   if (type === 'drive') return Object.assign(base, { key: 'd', label: 'Current drive lower third' });
-  if (type === 'board') { if (!BOARD_NAME[b.board]) return null; return Object.assign(base, { board: b.board, key: `b|${b.board}`, label: BOARD_NAME[b.board] }); }
+  if (type === 'teamseason') return Object.assign(base, { side, key: `ts|${side}`, label: `${A(side)} season (team)` });
+  if (type === 'board') { if (!BOARD_NAME[b.board]) return null; return Object.assign(base, { board: b.board, key: `b|${b.board}`, label: /^season-/.test(b.board) ? `${A(b.board.slice(7))} season leaders board` : BOARD_NAME[b.board] }); }
   if (type === 'text') {
     const title = String(b.title || '').slice(0, 60), line = String(b.line || '').slice(0, 120), headline = String(b.headline || '').slice(0, 40);
     if (!title && !line) return null;
@@ -600,7 +704,8 @@ function makeRequest(b) {
 }
 function loadRequest(r) {
   const t = r.type || 'player';
-  if (t === 'player') return setFeatured({ mode: 'player', side: r.side, num: r.num, cat: r.cat || 'auto' }, 'load request');
+  if (t === 'player') return setFeatured({ mode: 'player', side: r.side, num: r.num, cat: r.cat || 'auto', scope: r.scope || '' }, 'load request');
+  if (t === 'teamseason') return setFeatured({ mode: 'teamseason', side: r.side }, 'load request');
   if (t === 'leader') return featureLeader(r.side, r.cat) || `No ${LEADER_CAT[r.cat] || 'leader'} yet`;
   if (t === 'team') return setFeatured({ mode: 'team' }, 'load request');
   if (t === 'drive') return setFeatured({ mode: 'drive' }, 'load request');
@@ -634,7 +739,7 @@ function streamDeck(cmd, q) {
         case 'last': {
           const lf = R.lastFeatured;
           if (!lf) return 'No player yet';
-          return setFeatured({ mode: 'player', side: lf.side, num: lf.num, cat: q.get('cat') || lf.cat }, 'feature last');
+          return setFeatured({ mode: 'player', side: lf.side, num: lf.num, cat: q.get('scope') ? (q.get('cat') || 'auto') : (q.get('cat') || lf.cat), scope: q.get('scope') || '' }, 'feature last');
         }
         case 'carrier': case 'lastcarrier': {
           const side = sideOf(team || 'offense');
@@ -651,10 +756,11 @@ function streamDeck(cmd, q) {
           const num = q.get('num') || q.get('number');
           if (!num) return 'num= required';
           const sd = sideOf(team || 'home');
-          return setFeatured({ mode: 'player', side: sd, num: String(num).includes('~') ? String(num) : resolveNum(sd, num, q.get('pos')), cat: q.get('cat') || 'auto' }, 'feature player');
+          return setFeatured({ mode: 'player', side: sd, num: String(num).includes('~') ? String(num) : resolveNum(sd, num, q.get('pos')), cat: q.get('cat') || 'auto', scope: q.get('scope') || '' }, 'feature player');
         }
         case 'drive': return setFeatured({ mode: 'drive' }, 'feature drive');
         case 'team': return setFeatured({ mode: 'team' }, 'feature team');
+        case 'teamseason': case 'season': return setFeatured({ mode: 'teamseason', side: sideOf(team || 'home') }, 'feature team season');
         case 'text': return setFeatured({ mode: 'text', title: q.get('title') || '', headline: q.get('headline') || '', line: q.get('line') || '', line2: q.get('line2') || '' }, 'feature text');
         case 'next': {
           const list = rotationList();
@@ -748,6 +854,12 @@ const server = http.createServer(async (req, res) => {
       return g ? send(res, 200, withGame(g, printData)) : send(res, 404, { error: 'That game file was not found' });
     }
     if (p === '/api/pastgames') return send(res, 200, pastGames());
+    if (p === '/api/season/count' && req.method === 'POST') {
+      const b = await body(req), f = pastGameFile(b.file) ? path.basename(b.file) : null;
+      if (!f) return send(res, 404, { error: 'That game file was not found' });
+      seasonCfg.excluded = seasonCfg.excluded.filter(x => x !== f); if (!b.counts) seasonCfg.excluded.push(f);
+      saveSeason(); changed('season games'); return send(res, 200, { ok: true });
+    }
     if (p === '/export/pastgame') {
       const fp = pastGameFile(u.searchParams.get('game'));
       if (!fp) return send(res, 404, 'not found', 'text/plain');

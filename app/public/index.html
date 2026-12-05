@@ -223,6 +223,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       <h3>On-air graphic → featured.csv</h3>
       <div class="fprev" id="fprev"></div>
       <div class="seg" style="margin-bottom:6px" id="fteam"></div>
+      <div class="row" style="margin-bottom:6px;align-items:center;gap:6px" id="fscope"></div>
       <div class="fbtns">
         <button data-f="feature/last">Last play's player</button>
         <button data-f="feature/carrier">Last ball carrier</button>
@@ -232,6 +233,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
         <button data-f="feature/tackler">Top tackler</button>
         <button data-f="feature/drive">Drive summary</button>
         <button data-f="feature/team">Team stats</button>
+        <button data-f="feature/teamseason">Team season</button>
         <button data-f="feature/next">Next in rotation ▶</button>
         <button data-f="feature/clear">Clear lower third</button>
       </div>
@@ -239,7 +241,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       <div class="fbtns" id="boards">
         <button data-b="team">Team stats</button><button data-b="leaders">Game leaders</button>
         <button data-b="scoring">Scoring summary</button><button data-b="drive">Drive</button>
-        <button data-b="matchup">Matchup</button><button data-b="off">Board off</button>
+        <button data-b="matchup">Matchup</button><button data-b="season-away">Season: away</button><button data-b="season-home">Season: home</button><button data-b="off">Board off</button>
       </div>
     </div>
 
@@ -285,7 +287,7 @@ button.armed{background:#b3121b!important;border-color:#ff5a5f!important;color:#
       <label style="display:inline-block"><button onclick="this.nextElementSibling.click()">Load game file</button><input type="file" id="loadFile" accept=".json" style="display:none"></label>
     </div>
     <h3 style="margin:18px 0 4px">Past games</h3>
-    <p class="mut sm" style="margin:0 0 8px">Games are saved here when you press <b>Start new game</b>. Opening one doesn't change the game you're on.</p>
+    <p class="mut sm" style="margin:0 0 8px">Games are saved here when you press <b>Start new game</b>. Opening one doesn't change the game you're on. <b>Season</b>: games from August through July count toward season and last-game graphics for the teams in them; untick a game (a scrimmage, say) to leave it out.</p>
     <div id="pastGames" class="mut sm">Loading…</div>
     <p class="sm" id="verLine" style="margin:12px 0 0"></p>
     <p class="mut sm" id="setupInfo"></p>
@@ -306,7 +308,7 @@ const TYPES = [
 let D = null;           // latest server payload
 let F = { type: null }; // form
 let editId = null;
-let fTeam = 'offense';
+let fTeam = 'offense', fScope = '';
 let statTab = 'team';
 const mem = JSON.parse(localStorage.getItem('statdeck_mem') || '{}');
 const remember = (k, v) => { mem[k] = v; localStorage.setItem('statdeck_mem', JSON.stringify(mem)); };
@@ -739,6 +741,10 @@ function renderAll() {
   $('#fprev').style.borderLeftColor = fe.color || 'var(--acc)';
   const ft = $('#fteam'); ft.innerHTML = '';
   [['offense', 'Offense'], ['defense', 'Defense'], ['home', ab('home')], ['away', ab('away')]].forEach(([v, l]) => ft.append(el('button', { class: fTeam === v ? 'on' : '', onclick: () => { fTeam = v; renderAll(); } }, l)));
+  // what a player graphic shows: tonight, on the season, or last game (box score rows, "Last play's player")
+  const fs_ = $('#fscope'); fs_.innerHTML = '';
+  fs_.append(el('span', { class: 'mut sm' }, 'Player graphics:'));
+  [['', 'Tonight'], ['season', 'Season'], ['last', 'Last game']].forEach(([v, l]) => fs_.append(el('button', { class: fScope === v ? 'on' : '', onclick: () => { fScope = v; renderAll(); } }, l)));
   const rq = D.game.ui.requests || [];
   $('#reqCard').style.display = rq.length ? '' : 'none';
   $('#reqs').innerHTML = '';
@@ -787,7 +793,7 @@ function renderStats() {
     b.innerHTML = `<table><tr><th>Q</th><th>Time</th><th>Team</th><th>Play</th><th>Score</th></tr>${D.scoring.map(x => `<tr><td>${x.q}</td><td>${x.clock}</td><td>${ab(x.team)}</td><td style="text-align:left">${x.label} ${x.who}</td><td>${x.away}-${x.home}</td></tr>`).join('')}</table>`;
   }
 }
-window.featurePlayer = async (side, num) => { const t = await api(`/sd/feature/player?team=${side}&num=${num}`); toast(t); };
+window.featurePlayer = async (side, num) => { const t = await api(`/sd/feature/player?team=${side}&num=${num}${fScope ? '&scope=' + fScope : ''}`); toast(t); };
 
 // ---------- setup
 function teamForm(side) {
@@ -909,12 +915,13 @@ async function loadPastGames() {
   let list; try { list = await api('/api/pastgames'); } catch { box.textContent = 'Could not load past games.'; return; }
   if (!Array.isArray(list) || !list.length) { box.textContent = 'No past games yet.'; return; }
   const q = f => encodeURIComponent(f);
-  box.innerHTML = `<table class="past"><tr><th>Date</th><th>Game</th><th></th></tr>${list.map(g => {
+  box.innerHTML = `<table class="past"><tr><th>Season</th><th>Date</th><th>Game</th><th></th></tr>${list.map(g => {
     const d = new Date(g.date); const ds = isNaN(d) ? '' : d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-    return `<tr><td>${escH(ds)}</td><td><b>${escH(g.awayAbbr)} ${g.awayScore}</b> at <b>${escH(g.homeAbbr)} ${g.homeScore}</b> <span class="mut">· ${escH(g.status)}</span><div class="mut" style="font-size:12px">${escH(g.away)} at ${escH(g.home)}</div></td>
+    return `<tr><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${g.counts ? 'checked' : ''} onchange="seasonCount('${escH(g.file)}', this.checked)" style="width:18px;height:18px">${escH(g.season)}</label></td><td>${escH(ds)}</td><td><b>${escH(g.awayAbbr)} ${g.awayScore}</b> at <b>${escH(g.homeAbbr)} ${g.homeScore}</b> <span class="mut">· ${escH(g.status)}</span><div class="mut" style="font-size:12px">${escH(g.away)} at ${escH(g.home)}</div></td>
       <td style="white-space:nowrap;text-align:right"><a href="/print?game=${q(g.file)}" target="_blank"><button>🖨 View / print</button></a> <a href="/export/pastgame-coachstats.csv?game=${q(g.file)}"><button>CoachStats CSV</button></a> <a href="/export/pastgame?game=${q(g.file)}"><button title="Download the game file">⬇</button></a></td></tr>`;
   }).join('')}</table>`;
 }
+window.seasonCount = async (file, counts) => { const r = await apiTry('/api/season/count', 'POST', { file, counts }); toast(r && r.ok ? (counts ? 'Counts toward season stats' : 'Left out of season stats') : 'Could not change that'); };
 $('#setupBtn').addEventListener('click', loadPastGames);
 $('#shareBtn').onclick = openShare;
 $('#shareClose').onclick = () => $('#share').classList.remove('show');
@@ -936,7 +943,8 @@ $('#loadFile').onchange = async e => { const f = e.target.files[0]; if (!f) retu
 document.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => toast((await api('/api/board', 'POST', { board: b.dataset.b })).text));
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => {
   let path = '/sd/' + b.dataset.f; const needsTeam = !['feature/last', 'feature/drive', 'feature/team', 'feature/next', 'feature/clear'].includes(b.dataset.f);
-  if (needsTeam) path += '?team=' + (b.dataset.f === 'feature/tackler' && fTeam === 'offense' ? 'defense' : fTeam);
+  if (needsTeam) path += '?team=' + (b.dataset.f === 'feature/tackler' && fTeam === 'offense' ? 'defense' : b.dataset.f === 'feature/teamseason' && fTeam === 'defense' ? 'defense' : fTeam);
+  if (b.dataset.f === 'feature/last' && fScope) path += '?scope=' + fScope;
   toast(await api(path));
 });
 document.addEventListener('keydown', e => {

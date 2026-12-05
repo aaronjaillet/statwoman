@@ -117,6 +117,16 @@ The same files are also served at `http://<laptop>:8787/data/<file>`.
 
 To write the files somewhere else (e.g. a shared folder on the graphics PC), change `outputDir` in `settings.json` to a full path, such as `"\\\\GFX-PC\\StatWoman"`. You can also set the `OUTPUT_DIR` environment variable.
 
+## Season and last-game graphics
+
+Every game archived with **Start new game** feeds season stats. A season is a school year (August through July), and only games played **before tonight** count, so the numbers don't move during the game. In **Setup › Past games**, untick a game (a scrimmage, say) to leave it out. Players are matched by jersey number and name (or number alone when a name is missing); teams by abbreviation, so keep each team's abbreviation the same all season.
+
+- **Player graphics: Tonight / Season / Last game** in the lower-third panel sets what a tap on a player row (or *Last play's player*) shows. The category (rushing, passing, receiving, defense…) is picked from the player's season or last-game stats. *Season*: totals plus yards or tackles per game. *Last game*: their line from the team's previous game, the opponent and the result. These go to Captivate through the same featured fields.
+- **Team season** lower third: record, points for and against, yards per game (rush and pass).
+- **Season: away / home** boards: season leaders in passing, rushing and receiving yards and tackles, next to the record and team averages.
+- The booth's player card shows the season and last-game lines, and the booth can request all of these. Stream Deck: `feature/player?…&scope=season` or `&scope=last`, `feature/teamseason?team=home`, `board/season-home`.
+- Season numbers only cover games you tracked, so an opponent's numbers only include games against teams you've broadcast.
+
 ## Fan link (live stats for fans, from anywhere)
 
 **Share › Turn on fan link** gives you a public web address (https://….trycloudflare.com) with a QR code. Fans and parents open it on their phones, in the stands or at home, with no Wi-Fi password: the score, quarter, down and distance, scoring summary, player stats, team stats and play-by-play, updating every few seconds.

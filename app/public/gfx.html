@@ -133,6 +133,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 .lp .cat{font:700 14px Inter,sans-serif;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
 .lp .who{font-size:32px;line-height:1.02;font-weight:800;text-transform:uppercase}
 .lp .ln{font-size:22px;font-weight:600;color:#d7dade;text-transform:uppercase}
+.lp>div:nth-child(2){flex:1;min-width:0}
+.lp .big{font-size:64px;font-weight:800;line-height:1;margin-left:auto}
 .mir .lp{flex-direction:row-reverse;text-align:right}
 .ss .it2{display:grid;grid-template-columns:130px 120px 1fr 150px;align-items:center;height:60px;border-bottom:1px solid rgba(255,255,255,.08);font-size:30px;font-weight:700;text-transform:uppercase;opacity:0;animation:rowIn .45s forwards}
 .ss .it2 .q{font:700 16px Inter,sans-serif;letter-spacing:.08em;color:var(--muted)}
@@ -314,6 +316,18 @@ function boardHTML(b) {
     const secs = st.q === d.q && d.startClock != null ? d.startClock - (d.endClock ?? st.clock) : null;
     const rows = [['Plays', d.plays], ['Yards', d.yds], ['Time', secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '—'], ['Started', d.startText], ['Result', d.result || 'In progress']];
     return boardHead(`${ab(d.team)} drive`, sub) + body(rows.map(([l, v], i) => `<div class="row" style="animation-delay:${.07 * i + .25}s;grid-template-columns:1fr 1fr"><div class="lab" style="text-align:left">${l}</div><div class="v" style="text-align:right">${esc(v)}</div></div>`).join(''));
+  }
+  if (b === 'season-home' || b === 'season-away') {
+    // season leaders for one team, from the games archived before tonight
+    const s = b.slice(7), S = (D.season || {})[s];
+    if (!S || !S.gp) return boardHead(`${ab(s)} on the season`, 'First game of the season') + body('<div class="row" style="animation-delay:.3s"><div class="v"></div><div class="lab">No earlier games recorded this season</div><div class="v"></div></div>');
+    const CAT = [['pass', 'Passing yards'], ['rush', 'Rushing yards'], ['rec', 'Receiving yards'], ['def', 'Tackles']];
+    const idOf = x => { const r = (T(s).roster || []).find(y => String(y.num) === String(x.num) && (!x.name || !y.name || String(y.name).toLowerCase() === String(x.name).toLowerCase())); return r ? String(r.id || r.num) : null; };
+    const lp = (c, l, i) => { const x = (S.leaders[c] || [])[0]; if (!x) return ''; const id = idOf(x), ph = id && (D.photos[s] || {})[id];
+      const more = (S.leaders[c] || []).slice(1).map(y => `#${esc(y.num)} ${esc(String(y.name || '').split(' ').pop())} ${esc(y.total)}`).join(' · ');
+      return `<div class="lp" style="animation-delay:${.09 * i + .3}s"><div class="n" style="${tplate(col(s))}">${ph ? `<img src="${ph}">` : `<span>${esc(x.num)}</span>`}</div><div><div class="cat">${l}</div><div class="who">#${esc(x.num)} ${esc(x.name || '')}</div><div class="ln">${esc(x.avg)} per game${more ? ' · ' + more : ''}</div></div><div class="big">${esc(x.total)}</div></div>`; };
+    const sumRow = [['Record', S.record], ['Points per game', S.ppg], ['Opponent PPG', S.oppg], ['Yards per game', S.ypg]].map(([l, v], i) => `<div class="row" style="animation-delay:${.06 * i + .25}s"><div class="v"></div><div class="lab">${l}</div><div class="v" style="text-align:right">${esc(v)}</div></div>`).join('');
+    return boardHead(`${ab(s)} on the season`, `${S.record} · ${S.gp} game${S.gp === 1 ? '' : 's'} before tonight`) + body(`<div class="ldr"><div>${CAT.map(([c, l], i) => lp(c, l, i)).join('')}</div><div>${sumRow}</div></div>`);
   }
   return '';
 }
