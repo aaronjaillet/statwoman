@@ -145,6 +145,7 @@ Every game archived with **Start new game** feeds season stats. A season is a sc
 - The StatWoman computer needs internet. The first time, StatWoman downloads Cloudflare's free `cloudflared` program (no account needed).
 - **The address changes each time you turn the fan link on**, so share the new QR code or link each game. It stays on (and comes back when StatWoman reopens) until you press **Turn off**. While it's on, StatWoman checks it every 20 seconds and starts a fresh link by itself if it stops working.
 - On the same Wi-Fi, the same page is also at `http://<this-computer>:8787/fans`.
+- **Permanent address (one link all season):** with your own domain in a free Cloudflare account, create a tunnel (Networking › Tunnels › Create Tunnel), add a route › *Published application* with your address (e.g. `football.yourschool.com`) and Service **HTTP** `127.0.0.1:8797`, then paste the tunnel's token and the address into **Share › Fan link › Permanent address**. Use a separate tunnel from Courtside's.
 
 ## Printable box score and past games
 
