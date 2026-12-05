@@ -476,18 +476,69 @@ function withGame(g, fn) {
     return fn();
   } finally { game = sg; R = sR; }
 }
+// ---------- where finished games are kept: this computer's games folder, plus an optional shared folder
+// (Setup › Shared games folder: a Google Drive / OneDrive / iCloud / Dropbox folder every computer syncs).
+// Start new game saves the finished game to the shared folder; the game in progress always stays on this computer.
+const SHARED_FILE = path.join(DATA, 'shared.json');
+let sharedCfg = Object.assign({ dir: '' }, readJSON(SHARED_FILE, {}));
+const APP_TAG = 'statwoman';
+function sharedDir() { const d = sharedCfg.dir; if (!d) return ''; try { return fs.statSync(d).isDirectory() ? d : ''; } catch { return ''; } }
+const NOT_GAMES = new Set(['current.json', 'statwoman-season.json', 'season.json']);
+// every archived game file by name (the shared folder wins over a local copy with the same name)
+function archiveFiles() {
+  const out = new Map();
+  for (const dir of [sharedDir(), GAMES].filter(Boolean)) {
+    let list = []; try { list = fs.readdirSync(dir); } catch {}
+    for (const f of list) if (/\.json$/i.test(f) && !NOT_GAMES.has(f) && !f.startsWith('.') && !out.has(f)) out.set(f, path.join(dir, f));
+  }
+  return out;
+}
 function pastGameFile(name) {
   const f = path.basename(String(name || ''));
-  if (!/\.json$/i.test(f) || f === 'current.json') return null;
-  const fp = path.join(GAMES, f);
-  return fs.existsSync(fp) ? fp : null;
+  if (!/\.json$/i.test(f) || NOT_GAMES.has(f)) return null;
+  const fp = archiveFiles().get(f);
+  return fp && fs.existsSync(fp) ? fp : null;
 }
+// cloud folders found on this computer, to suggest in Setup
+function cloudFolders() {
+  const home = os.homedir(), out = [], add = (label, dir) => { try { if (dir && fs.statSync(dir).isDirectory() && !out.some(x => x.path === dir)) out.push({ label, path: dir }); } catch {} };
+  if (process.platform === 'win32') {
+    add('OneDrive', process.env.OneDrive); add('OneDrive', process.env.OneDriveConsumer); add('OneDrive (work or school)', process.env.OneDriveCommercial);
+    for (const L of 'DEFGHIJKLMNOPQRSTUVWXYZ') add('Google Drive', `${L}:\\My Drive`);
+    add('iCloud Drive', path.join(home, 'iCloudDrive')); add('Dropbox', path.join(home, 'Dropbox'));
+  } else {
+    const cs = path.join(home, 'Library', 'CloudStorage');
+    let list = []; try { list = fs.readdirSync(cs); } catch {}
+    for (const d of list) {
+      if (/^GoogleDrive/i.test(d)) { add('Google Drive', path.join(cs, d, 'My Drive')); add('Google Drive', path.join(cs, d, 'Mon Drive')); }
+      else if (/^OneDrive/i.test(d)) add('OneDrive', path.join(cs, d));
+      else if (/^Dropbox/i.test(d)) add('Dropbox', path.join(cs, d));
+    }
+    add('iCloud Drive', path.join(home, 'Library', 'Mobile Documents', 'com~apple~CloudDocs')); add('Dropbox', path.join(home, 'Dropbox'));
+  }
+  return out;
+}
+function setSharedDir(dir) {
+  dir = String(dir || '').trim().replace(/^~(?=$|[\\/])/, os.homedir());
+  if (!dir) { sharedCfg.dir = ''; fs.writeFileSync(SHARED_FILE, JSON.stringify(sharedCfg, null, 1)); return { ok: true }; }
+  if (!path.isAbsolute(dir)) return { error: 'Use the full folder path (for example G:\\My Drive\\StatWoman games)' };
+  if (path.resolve(dir) === path.resolve(GAMES)) return { error: "That's this computer's own games folder" };
+  try { fs.mkdirSync(dir, { recursive: true }); const t = path.join(dir, '.statwoman-test-' + process.pid); fs.writeFileSync(t, 'ok'); fs.rmSync(t, { force: true }); }
+  catch (e) { return { error: 'StatWoman can’t save to that folder (' + e.code + ')' }; }
+  sharedCfg.dir = dir; fs.writeFileSync(SHARED_FILE, JSON.stringify(sharedCfg, null, 1));
+  return { ok: true };
+}
+function localArchives() { try { return fs.readdirSync(GAMES).filter(f => /\.json$/i.test(f) && !NOT_GAMES.has(f)); } catch { return []; } }
+const isLocal = req => /^(::1|127\.|::ffff:127\.)/.test(String(req.socket.remoteAddress || ''));
 // ---------- season and last-game stats, built from the games archived by Start new game
 // A season is a school year (Aug 1 - Jul 31). Every archived game counts unless it's unticked in Setup › Past games
 // (season.json). The game being played now is never included: "on the season" means coming into tonight.
-const SEASON_FILE = path.join(DATA, 'season.json');
-let seasonCfg = Object.assign({ excluded: [] }, readJSON(SEASON_FILE, {}));
-const saveSeason = () => { try { fs.writeFileSync(SEASON_FILE, JSON.stringify(seasonCfg, null, 1)); } catch {} };
+// with a shared games folder, the ticks live there too (statwoman-season.json) so every computer agrees
+const seasonFile = () => sharedDir() ? path.join(sharedDir(), 'statwoman-season.json') : path.join(DATA, 'season.json');
+let seasonCfg = { excluded: [] };
+function refreshSeason() { seasonCfg = Object.assign({ excluded: [] }, readJSON(seasonFile(), {})); }
+refreshSeason();
+const saveSeason = () => { try { fs.writeFileSync(seasonFile(), JSON.stringify(seasonCfg, null, 1)); } catch {} };
 function seasonOf(d) { const t = new Date(d); if (isNaN(t)) return ''; const y = t.getFullYear(), start = t.getMonth() >= 7 ? y : y - 1; return `${start}-${String((start + 1) % 100).padStart(2, '0')}`; }
 const abKey = a => String(a || '').trim().toUpperCase();
 const nmKey = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -496,7 +547,7 @@ function addStats(a, b) { for (const k of Object.keys(b)) { const v = b[k]; if (
 const played = p => p.pass.att || p.rush.att || p.rec.rec || p.rec.tgt || p.def.solo || p.def.ast || p.def.sk || p.def.int || p.def.pbu || p.def.ff || p.def.fr || p.kick.fga || p.kick.pata || p.kick.ko || p.punt.no || p.kr.no || p.pr.no;
 const sumCache = new Map();
 function gameSummary(f) {
-  const fp = path.join(GAMES, f);
+  const fp = pastGameFile(f); if (!fp) return null;
   let mtime; try { mtime = fs.statSync(fp).mtimeMs; } catch { return null; }
   const c = sumCache.get(f); if (c && c.mtime === mtime) return c.sum;
   const g = readPastGame(f); if (!g) return null;
@@ -511,7 +562,7 @@ function gameSummary(f) {
 function seasonGames(abbr, season) {
   const A = abKey(abbr); if (!A) return [];
   season = season || seasonOf(game.created || Date.now());
-  let files = []; try { files = fs.readdirSync(GAMES).filter(f => f.endsWith('.json') && f !== 'current.json'); } catch {}
+  const files = [...archiveFiles().keys()];
   const out = [];
   for (const f of files) {
     if (seasonCfg.excluded.includes(f)) continue;
@@ -530,7 +581,8 @@ const pg = (v, gp) => gp ? (Math.round(v / gp * 10) / 10).toFixed(1) : '0.0';
 // one team's season: record, team per-game, players (totals + games played), last game
 let seasonMemo = null;
 function seasonBoth() {
-  let stamp = ''; try { stamp = fs.readdirSync(GAMES).filter(f => f !== 'current.json').map(f => f + fs.statSync(path.join(GAMES, f)).mtimeMs).join() + JSON.stringify(seasonCfg.excluded) + game.teams.home.abbr + game.teams.away.abbr + seasonOf(game.created) + JSON.stringify([game.teams.home.roster, game.teams.away.roster]); } catch {}
+  refreshSeason();
+  let stamp = ''; try { stamp = [...archiveFiles()].map(([f, fp]) => f + fs.statSync(fp).mtimeMs).join() + JSON.stringify(seasonCfg.excluded) + game.teams.home.abbr + game.teams.away.abbr + seasonOf(game.created) + JSON.stringify([game.teams.home.roster, game.teams.away.roster]); } catch {}
   if (seasonMemo && seasonMemo.stamp === stamp) return seasonMemo.data;
   const data = {};
   for (const side of ['home', 'away']) {
@@ -569,21 +621,21 @@ function seasonView(x, cat) {
     default: return { line: (E.lines(p)[cat] || ''), line2: '', boxes: boxes(p, cat) };
   }
 }
-function readPastGame(name) { const fp = pastGameFile(name); if (!fp) return null; try { const g = JSON.parse(fs.readFileSync(fp, 'utf8')); return g && g.teams && Array.isArray(g.plays) ? g : null; } catch { return null; } }
+function readPastGame(name) { const fp = pastGameFile(name); if (!fp) return null; try { const g = JSON.parse(fs.readFileSync(fp, 'utf8')); return g && g.teams && Array.isArray(g.plays) && (!g.app || g.app === APP_TAG) ? g : null; } catch { return null; } }
 const pastCache = new Map();
 function pastGames() {
   const out = [];
-  let files = [];
-  try { files = fs.readdirSync(GAMES).filter(f => f.endsWith('.json') && f !== 'current.json'); } catch {}
+  refreshSeason();
+  const all = archiveFiles(), files = [...all.keys()];
   for (const f of files) {
-    const fp = path.join(GAMES, f);
+    const fp = all.get(f);
     try {
       const mtime = fs.statSync(fp).mtimeMs, c = pastCache.get(f);
       if (c && c.mtime === mtime) { out.push(c.info); continue; }
       const g = JSON.parse(fs.readFileSync(fp, 'utf8'));
-      if (!g || !g.teams || !Array.isArray(g.plays)) continue;
+      if (!g || !g.teams || !Array.isArray(g.plays) || (g.app && g.app !== APP_TAG)) continue;
       const info = withGame(g, () => ({
-        file: f, date: g.created || new Date(mtime).toISOString(), plays: g.plays.length,
+        where: fp.startsWith(GAMES) ? 'this computer' : 'shared', file: f, date: g.created || new Date(mtime).toISOString(), plays: g.plays.length,
         away: game.teams.away.name, awayAbbr: game.teams.away.abbr, home: game.teams.home.name, homeAbbr: game.teams.home.abbr,
         awayScore: R.state.score.away, homeScore: R.state.score.home, final: !!R.state.final, status: scorebug().quarter,
       }));
@@ -857,7 +909,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/season/count' && req.method === 'POST') {
       const b = await body(req), f = pastGameFile(b.file) ? path.basename(b.file) : null;
       if (!f) return send(res, 404, { error: 'That game file was not found' });
-      seasonCfg.excluded = seasonCfg.excluded.filter(x => x !== f); if (!b.counts) seasonCfg.excluded.push(f);
+      refreshSeason(); seasonCfg.excluded = seasonCfg.excluded.filter(x => x !== f); if (!b.counts) seasonCfg.excluded.push(f);
       saveSeason(); changed('season games'); return send(res, 200, { ok: true });
     }
     if (p === '/export/pastgame') {
@@ -977,7 +1029,11 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (game.plays.length) {
         const fname = (new Date().toISOString().slice(0, 10) + '_' + game.teams.away.abbr + '_at_' + game.teams.home.abbr + '_' + Date.now()).replace(/[^A-Za-z0-9_-]/g, '_') + '.json';
-        fs.writeFileSync(path.join(GAMES, fname), JSON.stringify(game, null, 1));
+        const out = JSON.stringify(Object.assign({ app: APP_TAG }, game), null, 1);
+        // the shared folder when there is one (falls back to this computer if it can't be written)
+        let saved = false;
+        if (sharedDir()) { try { fs.writeFileSync(path.join(sharedDir(), fname), out); saved = true; } catch (e) { console.error('Shared games folder: ' + e.message + ' (saved on this computer instead)'); } }
+        if (!saved) fs.writeFileSync(path.join(GAMES, fname), out);
       }
       const keepTeams = b.keepTeams !== false ? JSON.parse(JSON.stringify(game.teams)) : null;
       game = defaultGame();
@@ -988,7 +1044,20 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === '/api/import' && req.method === 'POST') { const b = await body(req); if (b.plays && b.teams) { game = Object.assign(defaultGame(), b); for (const side of ['home', 'away']) E.assignIds(game.teams[side]); nextId = game.plays.length + 1000; changed('import'); return send(res, 200, { ok: true }); } return send(res, 400, { error: 'not a StatWoman game file' }); }
-    if (p === '/api/games') return send(res, 200, fs.readdirSync(GAMES).filter(f => f.endsWith('.json') && f !== 'current.json'));
+    if (p === '/api/games') return send(res, 200, [...archiveFiles().keys()]);
+    if (p === '/api/shared' && req.method === 'GET') return send(res, 200, { dir: sharedCfg.dir, ok: !!sharedDir(), missing: !!sharedCfg.dir && !sharedDir(), suggestions: isLocal(req) ? cloudFolders() : [], local: localArchives().filter(f => !sharedDir() || !fs.existsSync(path.join(sharedDir(), f))).length, here: isLocal(req) });
+    if (p === '/api/shared' && req.method === 'POST') {
+      if (!isLocal(req)) return send(res, 403, { error: 'Set the shared folder on the StatWoman computer itself' });
+      const local = readJSON(path.join(DATA, 'season.json'), {}).excluded || [];
+      const r = setSharedDir((await body(req)).dir);
+      if (r.ok) { refreshSeason(); if (sharedDir() && local.length) { seasonCfg.excluded = [...new Set([...seasonCfg.excluded, ...local])]; saveSeason(); } changed('shared games folder'); } // keep this computer's unticked games unticked
+      return send(res, r.ok ? 200 : 400, r);
+    }
+    if (p === '/api/shared/copy' && req.method === 'POST') {
+      if (!isLocal(req) || !sharedDir()) return send(res, 400, { error: 'No shared folder set' });
+      let n = 0; for (const f of localArchives()) { const to = path.join(sharedDir(), f); if (!fs.existsSync(to)) { try { fs.copyFileSync(path.join(GAMES, f), to); n++; } catch {} } }
+      changed('copied games to shared folder'); return send(res, 200, { ok: true, copied: n });
+    }
     if (p === '/export/coachstats.csv') return send(res, 200, coachStatsCSV(), 'text/csv; charset=utf-8');
     if (p === '/export/boxscore.txt') return send(res, 200, boxScore(), 'text/plain; charset=utf-8');
     if (p === '/export/game.json') { res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="${game.teams.away.abbr}_at_${game.teams.home.abbr}.statwoman.json"` }); return res.end(JSON.stringify(game, null, 1)); }

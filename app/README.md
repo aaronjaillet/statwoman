@@ -117,6 +117,16 @@ The same files are also served at `http://<laptop>:8787/data/<file>`.
 
 To write the files somewhere else (e.g. a shared folder on the graphics PC), change `outputDir` in `settings.json` to a full path, such as `"\\\\GFX-PC\\StatWoman"`. You can also set the `OUTPUT_DIR` environment variable.
 
+## Shared games folder (every computer sees every game)
+
+Each computer keeps its finished games in **Documents › StatWoman › games**. To share them, open **Setup › Shared games folder** on each StatWoman computer and point it at the same synced folder: Google Drive, OneDrive, iCloud Drive or Dropbox, with that app installed and signed in to the same account. StatWoman lists the ones it finds on the computer; tap one (it adds a *StatWoman games* folder inside) and press **Use this folder**, or type a full folder path.
+
+- **Start new game** then saves the finished game to the shared folder, and every computer sees it in **Past games**, season stats and last-game graphics.
+- The game in progress always stays on the computer running it, so two computers open at once never overwrite each other.
+- **Copy them to the shared folder** moves a computer's earlier games over (once per computer). Season ticks (Past games checkboxes) are shared too.
+- If the cloud folder isn't there (its app closed, no sign-in), StatWoman says so and saves to the computer until it's back.
+- Use a folder just for StatWoman. Courtside Stat Desk games in the same folder are ignored, but keep them apart anyway.
+
 ## Season and last-game graphics
 
 Every game archived with **Start new game** feeds season stats. A season is a school year (August through July), and only games played **before tonight** count, so the numbers don't move during the game. In **Setup › Past games**, untick a game (a scrimmage, say) to leave it out. Players are matched by jersey number and name (or number alone when a name is missing); teams by abbreviation, so keep each team's abbreviation the same all season.
