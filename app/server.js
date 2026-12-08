@@ -687,6 +687,16 @@ function sendFanData(req, res) {
   if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); return res.end(); }
   res.writeHead(200, h); res.end(f.body);
 }
+// a small summary for the games home page (one link that lists every game): who's playing, score, quarter, clock
+function sendFanSummary(res) {
+  const s = R.state, T = game.teams, sb = scorebug();
+  const side = k => ({ name: T[k].name, abbr: T[k].abbr, color: T[k].color || '#333', score: s.score[k], poss: !!sb[k + '_poss'], logo: logoFor(k).url ? '/logo/' + k + '?v=' + encodeURIComponent(path.basename(logoFor(k).file)) : '' });
+  const q = s.final ? 'Final' : s.q <= 4 ? ['', '1st', '2nd', '3rd', '4th'][s.q] : 'OT' + (s.q > 5 ? s.q - 4 : '');
+  const out = { app: 'statwoman', sport: 'football', started: game.plays.length > 0, final: !!s.final, period: q,
+    clock: { text: s.final ? '' : String(sb.clock || '') }, situation: s.final ? '' : String(sb.situation || ''), away: side('away'), home: side('home') };
+  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+  res.end(JSON.stringify(out));
+}
 function sendFanLogo(res, side) {
   const l = (side === 'home' || side === 'away') ? logoFor(side) : null;
   if (!l || !l.file || !fs.existsSync(l.file)) { res.writeHead(404); return res.end(); }
@@ -702,6 +712,7 @@ const fanServer = http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p === '/fans.json') return sendFanData(req, res);
+    if (p === '/summary.json') return sendFanSummary(res);
     if (p.startsWith('/logo/')) return sendFanLogo(res, p.slice(6));
     let file = FAN_FILES[p];
     if (!file && /^\/fonts\/[a-z0-9-]+\.woff2$/.test(p)) file = p.slice(1);
