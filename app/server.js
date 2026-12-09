@@ -69,6 +69,7 @@ let R = E.replay(game);
 let saveTimer = null;
 function changed(reason) {
   R = E.replay(game);
+  if (R.state.final) { if (!game.ui.finalAt) game.ui.finalAt = Date.now(); } else if (game.ui.finalAt) delete game.ui.finalAt;
   fanCache = null;
   broadcast('state', payload());
   clearTimeout(saveTimer);
@@ -692,7 +693,7 @@ function sendFanSummary(res) {
   const s = R.state, T = game.teams, sb = scorebug();
   const side = k => ({ name: T[k].name, abbr: T[k].abbr, color: T[k].color || '#333', score: s.score[k], poss: !!sb[k + '_poss'], logo: logoFor(k).url ? '/logo/' + k + '?v=' + encodeURIComponent(path.basename(logoFor(k).file)) : '' });
   const q = s.final ? 'Final' : s.q <= 4 ? ['', '1st', '2nd', '3rd', '4th'][s.q] : 'OT' + (s.q > 5 ? s.q - 4 : '');
-  const out = { app: 'statwoman', sport: 'football', started: game.plays.length > 0, final: !!s.final, period: q,
+  const out = { app: 'statwoman', sport: 'football', started: game.plays.length > 0, final: !!s.final, finalAt: s.final ? game.ui.finalAt || null : null, period: q,
     clock: { text: s.final ? '' : String(sb.clock || '') }, situation: s.final ? '' : String(sb.situation || ''), away: side('away'), home: side('home') };
   res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
   res.end(JSON.stringify(out));
@@ -707,11 +708,20 @@ function sendFanLogo(res, side) {
 // PORT + 10 (8797) so it never collides with Courtside Stat Desk (8788/8789) on the same computer.
 const FAN_HOME = PORT + 10; // the permanent address's Cloudflare route points here
 let FAN_PORT = FAN_HOME;
+// The fan link keeps the final box score up for a day after the game, then clears until the next game.
+const FAN_KEEP_MS = 24 * 3600 * 1000;
+function fanExpired() { return !!(R.state.final && game.ui.finalAt && Date.now() - game.ui.finalAt > FAN_KEEP_MS); }
+const NO_GAME_PAGE = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>No game right now</title><style>html,body{margin:0;height:100%;background:#0b0f17;color:#eef2f8;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{min-height:100%;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:24px;margin:0 0 8px;letter-spacing:.02em}p{color:#8b97ab;margin:0}</style></head><body><main><div><h1>No game right now</h1><p>Check back at game time.</p></div></main></body></html>';
 const FAN_FILES = { '/': 'fans.html', '/fans': 'fans.html', '/fonts/fonts.css': 'fonts/fonts.css', '/icons/fans-192.png': 'icons/booth-192.png', '/icons/fans-180.png': 'icons/booth-180.png' };
 const fanServer = http.createServer((req, res) => {
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (fanExpired()) {
+      // the game ended more than a day ago: the box score comes down until the next game starts
+      if (p === '/fans.json' || p === '/summary.json') { res.writeHead(410, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); return res.end('{"gone":true}'); }
+      if (p === '/' || p === '/fans') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' }); return res.end(NO_GAME_PAGE); }
+    }
     if (p === '/fans.json') return sendFanData(req, res);
     if (p === '/summary.json') return sendFanSummary(res);
     if (p.startsWith('/logo/')) return sendFanLogo(res, p.slice(6));
