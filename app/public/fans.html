@@ -171,14 +171,15 @@ async function poll() {
     if (r.ok || r.status === 304) lastOk = Date.now();
   } catch {}
   busy = false; clearTimeout(pollTimer);
-  pollTimer = setTimeout(poll, document.hidden ? 15000 : 4000);
+  // after the final the stats hardly change: check once a minute (keeps the website's saved copy well inside Cloudflare's free plan)
+  pollTimer = setTimeout(poll, D && D.final ? 60000 : document.hidden ? 15000 : 4000);
   // the game is over and the stats computer stopped answering (shut off): reloading opens the website's saved copy
   if (D && D.final && lastOk && Date.now() - lastOk > 30000 && !document.hidden && !reloading) { reloading = true; location.reload(); }
 }
 let reloading = false;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearTimeout(pollTimer); poll(); } });
 setInterval(() => {
-  const ok = Date.now() - lastOk < 15000;
+  const ok = Date.now() - lastOk < (D && D.final ? 75000 : 15000);
   $('#live').classList.toggle('off', !ok);
   $('#liveTxt').textContent = ok ? (D && D.final ? 'Final' : 'Live') : (lastOk ? 'Reconnecting…' : 'Connecting…');
 }, 500);
