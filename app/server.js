@@ -66,6 +66,8 @@ let nextId = game.plays.reduce((m, p) => Math.max(m, Number(String(p.id).replace
 game.ui = Object.assign({ featured: { mode: 'clear' }, flag: false, rotation: 0, board: 'off', requests: [], notes: { game: '', home: '', away: '' } }, game.ui || {});
 
 let R = E.replay(game);
+// a game that was already final before this version (no final time saved): count the 24 hours from now
+if (R.state.final && game.ui && !game.ui.finalAt) { game.ui.finalAt = Date.now(); setTimeout(() => save(), 1000); }
 let saveTimer = null;
 function changed(reason) {
   R = E.replay(game);
